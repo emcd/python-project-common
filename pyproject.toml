@@ -341,6 +341,7 @@ max-complexity = 12
   'PLR0124',  # comparison-with-itself
   'PLR0913',  # too-many-arguments
   'PLR0915',  # too-many-statements
+  'PLR0917',  # too-many-positional-arguments
   'PLR1704',  # redefined-argument-from-local
   'PLR2004',  # magic-value-comparison
   'PLW0129',  # assert-on-string-literal
