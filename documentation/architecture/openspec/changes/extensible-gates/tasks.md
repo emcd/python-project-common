@@ -23,17 +23,19 @@
 ## 4. Verification (no family cut — `gha-1` refs retained)
 
 - [x] 4.1 Update an enabled project in both flag directions plus a repeat update: byte-compare customized locals (identical), confirm no stale `uses`/`needs` references after disable
-- [x] 4.2 Run an end-to-end publication-eligibility scenario with a failing stub (protected writes withheld) and a working gate (writes proceed per eligibility) — assert eligibility, not just workflow color; cover the Pages-only case and a mismatched tag (local fixtures only; live end-to-end pending)
+- [ ] 4.2 Run an end-to-end publication-eligibility scenario with a failing stub (protected writes withheld) and a working gate (writes proceed per eligibility) — assert eligibility, not just workflow color; cover the Pages-only case and a mismatched tag (LIVE EXECUTION PENDING)
 - [x] 4.3 Verify the tester `final-gate` reducer reports failure (not skip, not success) for failed, cancelled, and skipped direct prerequisites (executed against the shipped snippet); inner masking by wrappers is a documented residual, not a detected condition
 - [x] 4.4 Verify release-path affirmative completion at direct caller jobs: predicates require explicit producer-job and gate success as separate checks, with an all-success control including publication-off docs; inner masking is the same documented residual
 - [x] 4.5 Cover the late wheel-metadata refusal with a mismatched tag/version fixture: `check-if-publish` reports ineligible and no publish job runs
 - [x] 4.6 Verify writer boundaries with non-publishing fixtures: `publish-github` `always()` boundary (including its non-tag-gated attestation step), publication-disabled Pages path, and whole-run cancellation never counting as success
 - [x] 4.7 Audit the trust boundary: no secrets/OIDC/deployment rights in the custom caller, publish jobs pinned to template-owned artifact producers by explicit current-run name (no wildcards), publisher-consumed names reserved against custom uploads, diagnostics separated from trusted outputs
 - [ ] 4.8 Verify the accidental-collision fixtures (exact and near-match) resolve to expected output or no write across distributions, executables, coverage, and the default Pages artifact, in non-publishing runs; record the single-trust-domain premise and its operator prerequisites (restricted tag creation, dispatch/ref selection)
-- [x] 4.9 Cover the per-destination mapping cases in the eligibility verification, broken out by writer (publication branch, Pages deploy, attestations, GitHub Release): matching tag push with publication enabled (production PyPI), manual TestPyPI dispatch, manual PyPI dispatch off-tag (publish skipped, branch still updated), mismatched tag (test/report only), publication-disabled branch update under gate control (predicate audit; live dispatch execution pending)
-- [x] 4.10 Audit the consumption paths (check-if-publish/publish-pypi exact restores, publish-github exact + explicit per-platform restores, documenter coverage consumption) against the pinned-producer rule, including the overlapping-name fixtures (static audit; live collision fixtures pending under 4.8)
+- [ ] 4.9 Cover the per-destination mapping cases in the eligibility verification (LIVE DISPATCH EXECUTION PENDING)
+- [x] 4.10 Audit the consumption paths (check-if-publish/publish-pypi exact restores, publish-github exact + explicit per-platform restores, documenter coverage consumption) against the pinned-producer rule, including the overlapping-name fixtures (static audit only)
 - [ ] 4.11 Dogfood the template onto this repo with flag off; confirm rendered diff shows no behavior change and CI is green
 - [x] 4.12 Document branch-protection activation/rollback sequencing as operator-owned alongside rollout
+
+- [x] 4.13 Local verification bundle: final-gate and decide snippet fixtures, writer-predicate audits in both publication flavors, digest tamper/omission fixtures, target-encoding renders, workflow_call-only validator fixtures, true update-flow proofs (both directions, repeat identity, clean disable), flag-parity renders
 
 ## 5. Docs
 
