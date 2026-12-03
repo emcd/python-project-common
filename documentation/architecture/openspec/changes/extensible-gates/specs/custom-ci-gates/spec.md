@@ -182,11 +182,14 @@ is stable and documented for branch protection rules.
   designed inapplicability paths
 - **THEN** `final-gate` reports failure rather than skipping silently
 
-#### Scenario: Inner required skip fails the check
+#### Scenario: Inner skips masked by wrapper success are a stated limitation
 - **WHEN** a required inner job skips while its wrapper reports
   success
-- **THEN** `final-gate` reports failure: affirmative completion is
-  required, wrapper success never stands in for it
+- **THEN** `final-gate` still reports success: the boundary observes
+  direct caller jobs only, and the pinned reusable workflows export no
+  inner-completion signal. This residual risk is accepted by operator
+  decision; mitigation is reviewed template-owned wrappers with
+  fail-fast matrices plus owner-authored trusted custom gate code
 
 #### Scenario: Writer boundaries hold under always()
 - **WHEN** verification uses non-publishing fixtures against the
@@ -336,17 +339,20 @@ promised.
   write in any run
 
 ### Requirement: Release-Path Affirmative Completion
-Writer predicates SHALL require affirmative success of required
+Writer predicates SHALL require affirmative success of required direct
 jobs — producer jobs and custom gates as separate checks — never
-mere non-failure. An inner required skip masked by wrapper
-success in the release path SHALL fail the release closed, and
-this negative plus an affirmative control SHALL be exercised at
-the writer predicates, including the publication-off docs path.
+mere non-failure. Inner skips masked by wrapper success are the same
+stated limitation as the tester boundary: the predicates observe
+direct caller jobs only. An affirmative control SHALL still be
+exercised at the writer predicates, including the publication-off
+docs path.
 
-#### Scenario: Inner release-path skip fails closed
-- **WHEN** a required job in the release path skips while its
+#### Scenario: Inner release-path masking is a stated limitation
+- **WHEN** a required inner job in the release path skips while its
   wrapper reports success
-- **THEN** no privileged write executes for that run
+- **THEN** the predicates still proceed: they observe direct caller
+  jobs only (accepted residual risk, same mitigation as the tester
+  boundary)
 
 #### Scenario: Affirmative control at writer predicates
 - **WHEN** fixtures drive the release path with all required jobs

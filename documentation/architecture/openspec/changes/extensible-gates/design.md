@@ -147,6 +147,7 @@ pending the Praetor and agent identities direction.
 - [Shared drift between template callers across consumers] → Mitigation: callers re-render from one Jinja source on every update.
 - [Final-gate `needs` mismatch when flag flips mid-PR] → Mitigation: needs list is rendered from the same flag, so caller and gate always agree within one render.
 - [Scope: Pages deploy joins the protected set] → Deliberate: `docsgen` carries `pages: write` on `is-release` alone, so an enabled failing gate must also withhold it; documented as an explicit choice, not an accident.
+- [Scope: inner completion is observed at direct caller jobs only] → Accepted residual by operator decision: a wrapper masking an inner skip reads green. Mitigation is reviewed template-owned wrappers with fail-fast matrices plus owner-authored trusted custom gate code; revisit (shared inner-signal exports or caller-side artifact verification) if a wrapper ever exhibits the behavior.
 - [Review: Rust Owner's adaptation feedback is worthwhile independently] → Carried as a deferred review-routing item, not an implementation task.
 
 ## Migration Plan

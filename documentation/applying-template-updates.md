@@ -185,7 +185,9 @@ workflows contain no custom lane and behave exactly as before.
   boundary: a failing, cancelled, or unexpectedly skipped custom gate
   withholds publication-branch updates, Pages deploys, PyPI publication,
   GitHub Releases, and attestations, while test, report, and package
-  jobs complete. This holds even where no publish jobs render: with
+  jobs complete. Completion is observed at direct caller jobs; an inner
+  skip masked by wrapper success is a documented residual risk (accepted
+  by operator decision), not a detected condition. This holds even where no publish jobs render: with
   publication disabled, the publication-branch and Pages update still
   requires custom gate success. Distribution downloads are digest-verified
   against the eligibility baseline (re-download integrity only — a
