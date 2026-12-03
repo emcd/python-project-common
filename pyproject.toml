@@ -142,6 +142,9 @@ docsgen = [
 fragments = [
   """python .auxiliary/scripts/validate-fragments.py""",
 ]
+custom-gates = [
+  """python .auxiliary/scripts/validate-custom-gates.py""",
+]
 module-sizes = [
   """python .auxiliary/scripts/validate-module-sizes.py""",
 ]
@@ -155,6 +158,7 @@ linters = [
   """isort --check-only --diff sources tests""",
   """pyright sources""",
   'fragments',
+  'custom-gates',
   'module-sizes',
 ]
 packagers = [

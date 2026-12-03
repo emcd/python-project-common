@@ -155,3 +155,52 @@ values back in — validators in the new template reject retired answers
 (a `python_version_min` below 3.12, or a minimum absent from the
 supported versions, fails validation naming the minimum), because the
 migration is one-way by design.
+
+## Custom CI Gates (`enable_custom_ci`)
+
+The template offers opt-in consumer-owned CI gates behind the
+`enable_custom_ci` question (default false). With the flag off, rendered
+workflows contain no custom lane and behave exactly as before.
+
+- **Contract.** Answering true renders `custom` jobs calling your
+  `.github/workflows/local--tester.yaml` (inputs: platforms,
+  python-versions, matrix-exclusions) and
+  `.github/workflows/local--releaser.yaml` (input: normalized `target`
+  naming the planned dispatch shape as
+  `{event}/{ref}/{index}/{publication}` — for example `push/tag/pypi/enabled`
+  for an ordinary production tag push, or
+  `workflow_dispatch/tag/testpypi/enabled` for a manual TestPyPI run on a
+  tag; version match stays a downstream eligibility check). The tester also gains a
+  stably-named `final-gate` check for branch protection rules.
+- **Ownership.** The `local--*.yaml` files are yours: template updates
+  never overwrite them (`_skip_if_exists`), while the rendered callers
+  stay template-owned and re-render on every update. Implement the stubs
+  (they fail loudly until replaced), keeping the declared inputs.
+- **Permission boundary.** Custom jobs run with `contents: read` only —
+  no secrets, no publishing identity, no deployment rights. Publishing
+  and deployment authorization stays in the existing privileged jobs.
+  Consumer files must declare `workflow_call` as their sole event; the
+  `custom-gates` linters check rejects any additional event.
+- **Release wiring.** Enabled gates join the release-eligibility
+  boundary: a failing, cancelled, or unexpectedly skipped custom gate
+  withholds publication-branch updates, Pages deploys, PyPI publication,
+  GitHub Releases, and attestations, while test, report, and package
+  jobs complete. This holds even where no publish jobs render: with
+  publication disabled, the publication-branch and Pages update still
+  requires custom gate success. Distribution downloads are digest-verified
+  against the eligibility baseline (re-download integrity only — a
+  missing or changed digest withholds the write, not a provenance
+  claim), and publish restores use explicit artifact names as collision
+  hygiene against accidental overlaps, not as provenance either.
+  Mismatched tags follow the existing inapplicability paths, independent
+  of gate results.
+- **Escape hatch and rollback.** Flip the flag back to false and update:
+  custom jobs vanish from the render and behavior matches a project
+  that never enabled the flag. Your `local--*.yaml` files remain on
+  disk, harmless and inert.
+- **Branch protection (operator-owned).** Requiring `final-gate` (and
+  any release checks) in branch protection, plus the sequencing of
+  activating or standing down those requirements during rollout, is a
+  repository-administration decision, not template content. Coordinate
+  it with whoever holds repository settings; the template only
+  guarantees the job name is stable.

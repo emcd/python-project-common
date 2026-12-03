@@ -79,8 +79,8 @@ jobs:
       python-version: {% raw %}'${{ fromJSON(needs.initialize.outputs.python-versions)[0] }}'{% endraw %}
 
   docsgen:
-    if: {% raw %}${{ needs.check-if-release.outputs.is-release == 'true' }}{% endraw %}
-    needs: [check-if-release, initialize, report]
+    if: {% raw %}${{ needs.check-if-release.outputs.is-release == 'true'{% endraw %}{% if enable_custom_ci %} && needs.custom.result == 'success'{% endif %}{% raw %} }}{% endraw %}
+    needs: [check-if-release, initialize, report{% if enable_custom_ci %}, custom{% endif %}]
     permissions:
       contents: write
       id-token: write
@@ -97,16 +97,34 @@ jobs:
     with:
       artifacts-path: '.auxiliary/artifacts/hatch-build' # TODO: Use environment.
       python-version: {% raw %}'${{ fromJSON(needs.initialize.outputs.python-versions)[0] }}'{% endraw %}
+{%- if enable_custom_ci %}
+
+  # Consumer-owned release gates live in ./.github/workflows/local--releaser.yaml
+  # (authored by the consumer, never rendered by the template). Publish and
+  # deploy jobs wait on it alongside the template gates. Job-level uses:
+  # reusable workflows cannot be invoked from a step.
+  custom:
+    if: {% raw %}${{ needs.check-if-release.outputs.is-release == 'true' }}{% endraw %}
+    needs: [initialize, check-if-release]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/local--releaser.yaml
+    with:
+      target: {% raw %}${{ format('{0}/{1}/{2}/{3}', github.event_name, startsWith(github.ref, 'refs/tags/') && 'tag' || 'branch', inputs.which-pypi || 'pypi', '{% endraw %}{% if enable_publication %}enabled{% else %}disabled{% endif %}{% raw %}') }}{% endraw %}
+{%- endif %}
 
   {%- if enable_publication %}
 
   check-if-publish:
-    needs: [package, test, report, docsgen]
+    needs: [package, test, report, docsgen{% if enable_custom_ci %}, custom{% endif %}]
     runs-on: ubuntu-latest
     outputs:
       package-version: {% raw %}${{ steps.decide.outputs.package-version }}{% endraw %}
       should-publish: {% raw %}${{ steps.decide.outputs.should-publish }}{% endraw %}
       tag-version: {% raw %}${{ steps.decide.outputs.tag-version }}{% endraw %}
+{%- if enable_custom_ci %}
+      dist-sha256: {% raw %}${{ steps.decide.outputs.dist-sha256 }}{% endraw %}
+{%- endif %}
     steps:
 
       - name: Restore Distributions
@@ -120,6 +138,10 @@ jobs:
         shell: python
         run: |
           from email import message_from_bytes
+{%- if enable_custom_ci %}
+          from hashlib import sha256
+          from json import dumps as dump_json
+{%- endif %}
           from os import environ
           from pathlib import Path
           from zipfile import ZipFile
@@ -128,6 +150,13 @@ jobs:
           wheels = sorted( distributions.glob( '*.whl' ) )
           if len( wheels ) != 1:
               raise SystemExit( f"Expected one wheel in {distributions}, found {len( wheels )}." )
+{%- if enable_custom_ci %}
+          digests = {
+              candidate.name: sha256( candidate.read_bytes( ) ).hexdigest( )
+              for candidate in sorted( distributions.iterdir( ) )
+              if candidate.is_file( )
+          }
+{%- endif %}
           with ZipFile( wheels[ 0 ] ) as archive:
               names = tuple(
                   name for name in archive.namelist( )
@@ -152,6 +181,9 @@ jobs:
               print( f"package-version={package_version}", file = file )
               print( f"should-publish={should_publish}", file = file )
               print( f"tag-version={tag_version}", file = file )
+{%- if enable_custom_ci %}
+              print( f"dist-sha256={dump_json( digests, sort_keys = True )}", file = file )
+{%- endif %}
           with open( environ[ 'GITHUB_STEP_SUMMARY' ], 'a', encoding = 'utf-8' ) as file:
               print( '## Publication Eligibility', file = file )
               print( f"- Package version: `{package_version}`", file = file )
@@ -161,8 +193,8 @@ jobs:
               print( f"- Reason: {reason}", file = file )
 
   publish-pypi:
-    if: {% raw %}${{ needs.check-if-publish.outputs.should-publish == 'true' && (inputs.which-pypi == 'testpypi' || startsWith(github.ref, 'refs/tags/')) }}{% endraw %}
-    needs: [initialize, package, check-if-publish]
+    if: {% raw %}${{ needs.check-if-publish.outputs.should-publish == 'true'{% endraw %}{% if enable_custom_ci %} && needs.custom.result == 'success'{% endif %}{% raw %} && (inputs.which-pypi == 'testpypi' || startsWith(github.ref, 'refs/tags/')) }}{% endraw %}
+    needs: [initialize, package, check-if-publish{% if enable_custom_ci %}, custom{% endif %}]
     runs-on: ubuntu-latest
     environment:
       name: {% raw %}${{ inputs.which-pypi || 'pypi' }}{% endraw %}
@@ -176,6 +208,29 @@ jobs:
         with:
           name: python-package-distributions--{% raw %}${{ github.run_id }}{% endraw %}
           path: {% raw %}${{ env.DISTRIBUTIONS_PATH }}{% endraw %}
+{%- if enable_custom_ci %}
+
+      - name: Verify Distribution Digests
+        env:
+          EXPECTED_DIGESTS: {% raw %}${{ needs.check-if-publish.outputs.dist-sha256 }}{% endraw %}
+        shell: python
+        run: |
+          from hashlib import sha256
+          from json import loads as load_json
+          from os import environ
+          from pathlib import Path
+
+          expected = load_json( environ[ 'EXPECTED_DIGESTS' ] )
+          distributions = Path( environ[ 'DISTRIBUTIONS_PATH' ] )
+          actual = {
+              candidate.name: sha256( candidate.read_bytes( ) ).hexdigest( )
+              for candidate in sorted( distributions.iterdir( ) )
+              if candidate.is_file( )
+          }
+          if actual != expected:
+              raise SystemExit(
+                  f"Distribution digests do not match check-if-publish baseline." )
+{%- endif %}
 
       - name: Publish Distributions
         uses: pypa/gh-action-pypi-publish@release/v1
@@ -246,12 +301,15 @@ jobs:
   {%- if enable_publication %}
 
   publish-github:
-    if: {% raw %}${{ always() && needs.check-if-publish.outputs.should-publish == 'true' && needs.package.result == 'success' && needs.publish-pypi.result == 'success'{% endraw %}{% if enable_executables %}{% raw %} && needs.create-executables.result == 'success'{% endraw %}{% endif %}{% raw %} }}{% endraw %}
+    if: {% raw %}${{ always() && needs.check-if-publish.outputs.should-publish == 'true'{% endraw %}{% if enable_custom_ci %} && needs.custom.result == 'success'{% endif %}{% raw %} && needs.package.result == 'success' && needs.publish-pypi.result == 'success'{% endraw %}{% if enable_executables %}{% raw %} && needs.create-executables.result == 'success'{% endraw %}{% endif %}{% raw %} }}{% endraw %}
     needs:
       - initialize
       - package
       - check-if-publish
       - publish-pypi
+      {%- if enable_custom_ci %}
+      - custom
+      {%- endif %}
       # --- BEGIN: Injected by Copier ---
       {%- if enable_executables %}
       - create-executables
@@ -274,8 +332,44 @@ jobs:
         with:
           name: python-package-distributions--{% raw %}${{ github.run_id }}{% endraw %}
           path: {% raw %}${{ env.DISTRIBUTIONS_PATH }}{% endraw %}
+{%- if enable_custom_ci %}
+
+      - name: Verify Distribution Digests
+        env:
+          EXPECTED_DIGESTS: {% raw %}${{ needs.check-if-publish.outputs.dist-sha256 }}{% endraw %}
+        shell: python
+        run: |
+          from hashlib import sha256
+          from json import loads as load_json
+          from os import environ
+          from pathlib import Path
+
+          expected = load_json( environ[ 'EXPECTED_DIGESTS' ] )
+          distributions = Path( environ[ 'DISTRIBUTIONS_PATH' ] )
+          actual = {
+              candidate.name: sha256( candidate.read_bytes( ) ).hexdigest( )
+              for candidate in sorted( distributions.iterdir( ) )
+              if candidate.is_file( )
+          }
+          if actual != expected:
+              raise SystemExit(
+                  f"Distribution digests do not match check-if-publish baseline." )
+{%- endif %}
 
       {%- if enable_executables %}
+{%- if enable_custom_ci %}
+
+      # Explicit per-platform restores so custom uploads cannot merge
+      # into publish inputs through the executables wildcard.
+{%- for platform in ['linux-x86_64', 'windows-x86_64', 'macos-x86_64', 'macos-arm64'] %}
+
+      - name: Restore Executable ({{ platform }})
+        uses: actions/download-artifact@v8
+        with:
+          name: executables--{{ platform }}--{% raw %}${{ github.run_id }}{% endraw %}
+          path: {% raw %}${{ env.DISTRIBUTIONS_PATH }}{% endraw %}
+{%- endfor %}
+{%- else %}
 
       - name: Restore Executables
         uses: actions/download-artifact@v8
@@ -283,6 +377,7 @@ jobs:
           pattern: executables--*--{% raw %}${{ github.run_id }}{% endraw %}
           path: {% raw %}${{ env.DISTRIBUTIONS_PATH }}{% endraw %}
           merge-multiple: true
+{%- endif %}
       {%- endif %}
 
       - name: Generate Integrity Check Values

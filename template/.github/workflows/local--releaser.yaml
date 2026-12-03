@@ -1,0 +1,30 @@
+name: local-releaser
+
+# Consumer-owned starting point for the template `custom` gate job. Fill in
+# real release gates; this stub fails loudly until replaced. Never
+# overwritten by template updates (_skip_if_exists). The `target` input
+# names the planned dispatch shape as `{event}/{ref}/{index}/{publication}`:
+# event is `push` or `workflow_dispatch`; ref is `tag` or `branch`; index
+# is `pypi` or `testpypi` (tag pushes plan production `pypi`); publication
+# is `enabled` or `disabled` as rendered. Version match stays a downstream
+# eligibility check, not a target slot.
+on:
+  workflow_call:
+    inputs:
+      target:
+        description: 'Planned dispatch shape as {event}/{ref}/{index}/{publication} (version match stays downstream).'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  implement:
+    runs-on: ubuntu-latest
+    steps:
+
+      - name: Fail Loudly Until Implemented
+        run: |
+          echo 'local--releaser.yaml is a stub: implement consumer release gates, keeping the declared inputs.' >&2
+          exit 1

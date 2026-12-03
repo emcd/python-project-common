@@ -93,6 +93,14 @@ initialize/dispatch outputs, never from `check-if-publish` outputs.
 - **THEN** the gate's target and applicability inputs resolve without
   reading `should-publish` or any other `check-if-publish` output
 
+#### Scenario: Target encodes the planned dispatch contract
+- **WHEN** the caller renders the custom job for each dispatch shape
+- **THEN** the target reads `{event}/{ref}/{index}/{publication}` with
+  the event from the trigger, the ref kind (`tag` or `branch`) from the
+  ref, the index (`pypi` or `testpypi`, with tag pushes planning
+  production `pypi`), and the publication state baked at render;
+  version match stays a downstream eligibility check, not a target slot
+
 ### Requirement: Per-Destination Planned Mapping
 The normalized target SHALL map each dispatch shape to planned
 destinations per destination, derived from the releaser triggers

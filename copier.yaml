@@ -1,5 +1,9 @@
 _min_copier_version: "9.0"
 
+_skip_if_exists:
+  - .github/workflows/local--releaser.yaml
+  - .github/workflows/local--tester.yaml
+
 # TODO: Derive 'crate_name' and use that rather than '_rust'
 #       appended to the Python package name.
 
@@ -179,6 +183,11 @@ enable_executables:
     help: 'Generate standalone executables for the CLI?'
     default: false
     when: "{{ enable_cli }}"
+
+enable_custom_ci:
+    type: bool
+    help: 'Render custom gate jobs calling consumer-owned local--tester.yaml and local--releaser.yaml?'
+    default: false
 
 gh_owner:
     type: str
