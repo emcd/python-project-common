@@ -61,9 +61,11 @@ destination for Python too, adopted as an explicit migration.
 4. Downstream adoption per project; add `final-gate` to required
    checks only after confirming it on a green run, retaining existing
    protections until the switch.
-5. Rollback: restoring prior required checks comes before reverting
-   to any render that omits the aggregate; flipping the custom flag
-   off is not an aggregate rollback.
+5. Rollback: explicitly retire the `final-gate` requirement (remove it
+   from required checks) before reverting to any render that omits the
+   aggregate, so the rollback instruction can never leave an
+   unsatisfiable required check; flipping the custom flag off is not
+   an aggregate rollback.
 6. Sync/archive sequence: the extensible-gates change syncs first,
    then this change, so the tester-only exception in both amended
    requirements survives and a later application of extensible-gates
