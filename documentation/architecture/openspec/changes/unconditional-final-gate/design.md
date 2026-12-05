@@ -55,13 +55,19 @@ destination for Python too, adopted as an explicit migration.
 
 1. Land template + rendered tester with the unconditional job.
 2. Fixtures: flag-off aggregate fails on failed/cancelled/skipped
-   test or report; flag-on behavior unchanged.
+   test or report; flag-on behavior unchanged; off/on definitions
+   differ only in `needs`.
 3. Dogfood onto this repo (flag off): one new passing job, CI green.
 4. Downstream adoption per project; add `final-gate` to required
-   checks after the first green run on the new render (operator-owned).
-5. Rollback: flag off + update removes nothing (job stays by design);
-   standing down means removing the required-check rule, documented
-   alongside.
+   checks only after confirming it on a green run, retaining existing
+   protections until the switch.
+5. Rollback: restoring prior required checks comes before reverting
+   to any render that omits the aggregate; flipping the custom flag
+   off is not an aggregate rollback.
+6. Sync/archive sequence: the extensible-gates change syncs first,
+   then this change, so the tester-only exception in both amended
+   requirements survives and a later application of extensible-gates
+   cannot reinstate the old flag-off guarantee.
 
 ## Open Questions
 

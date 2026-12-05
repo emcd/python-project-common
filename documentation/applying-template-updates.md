@@ -160,7 +160,8 @@ migration is one-way by design.
 
 The template offers opt-in consumer-owned CI gates behind the
 `enable_custom_ci` question (default false). With the flag off, rendered
-workflows contain no custom lane and behave exactly as before.
+workflows contain no custom lane; the tester still reports the
+stably-named `final-gate` aggregate over the template gates.
 
 - **Contract.** Answering true renders `custom` jobs calling your
   `.github/workflows/local--tester.yaml` (inputs: platforms,
@@ -170,8 +171,9 @@ workflows contain no custom lane and behave exactly as before.
   `{event}/{ref}/{index}/{publication}` — for example `push/tag/pypi/enabled`
   for an ordinary production tag push, or
   `workflow_dispatch/tag/testpypi/enabled` for a manual TestPyPI run on a
-  tag; version match stays a downstream eligibility check). The tester also gains a
-  stably-named `final-gate` check for branch protection rules.
+  tag; version match stays a downstream eligibility check). The tester
+  reports a stably-named `final-gate` check (over the template gates,
+  plus custom gates when the flag is on) for branch protection rules.
 - **Ownership.** The `local--*.yaml` files are yours: template updates
   never overwrite them (`_skip_if_exists`), while the rendered callers
   stay template-owned and re-render on every update. Implement the stubs
@@ -203,6 +205,10 @@ workflows contain no custom lane and behave exactly as before.
 - **Branch protection (operator-owned).** Requiring `final-gate` (and
   any release checks) in branch protection, plus the sequencing of
   activating or standing down those requirements during rollout, is a
-  repository-administration decision, not template content. Coordinate
+  repository-administration decision, not template content. Add the new
+  check as required only after confirming it on a green run, and retain
+  existing protections until the switch; restore prior required checks
+  before reverting to a render that omits `final-gate`. Flipping the
+  custom flag off is not a rollback of the aggregate. Coordinate
   it with whoever holds repository settings; the template only
   guarantees the job name is stable.

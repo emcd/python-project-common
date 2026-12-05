@@ -31,6 +31,11 @@ plus `custom` when on) so caller and gate agree within one render.
 - **THEN** the `final-gate` job is present before and after; only its
   `needs` list changes
 
+#### Scenario: Flag-off all-success control passes
+- **WHEN** the flag is off and test and report both succeed
+- **THEN** `final-gate` reports success, and the flag-off and flag-on
+  job definitions differ only in their `needs` lists
+
 #### Scenario: Inner skips masked by wrapper success are a stated limitation
 - **WHEN** a required inner job skips while its wrapper reports
   success
@@ -51,3 +56,23 @@ plus `custom` when on) so caller and gate agree within one render.
 - **WHEN** the whole run is cancelled
 - **THEN** the outcome never counts as success, though no runnable
   aggregate is required in that case
+
+## MODIFIED Requirements
+
+### Requirement: gha-1 Compatibility
+The extensible contract SHALL reuse the existing `gha-1`
+reusable-workflow refs unchanged. No shared `xrepo--*` interface
+changes, so no major family cut is needed.
+
+#### Scenario: Shared refs unchanged regardless of flag
+- **WHEN** a project pins reusable workflows to `gha-1`
+- **THEN** the shared workflow refs and their behavior are identical
+  before and after this contract lands, whether or not the project
+  enables the flag
+
+#### Scenario: Flag-off generated behavior unchanged except the tester aggregate
+- **WHEN** a project leaves `enable_custom_ci` false
+- **THEN** its rendered workflows are behavior-identical to before
+  this contract except for the tester `final-gate` job (added by the
+  unconditional-aggregate migration); no custom lane renders, and
+  flag-on renders add custom jobs by design
