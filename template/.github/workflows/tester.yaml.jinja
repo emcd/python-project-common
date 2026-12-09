@@ -44,13 +44,15 @@ jobs:
       matrix-exclusions: {% raw %}'${{ needs.initialize.outputs.matrix-exclusions }}'{% endraw %}
       platforms: {% raw %}'${{ needs.initialize.outputs.platforms }}'{% endraw %}
       python-versions: {% raw %}'${{ needs.initialize.outputs.python-versions }}'{% endraw %}
+{%- endif %}
 
   # Stably-named final check for branch protection rules. Reports failure
   # whenever any required template or custom prerequisite fails, is
   # cancelled, or skips unexpectedly — including needs-driven aggregate
-  # skips, which always() would otherwise mask as success.
+  # skips, which always() would otherwise mask as success. Rendered
+  # regardless of the custom-CI flag; only the needs list varies.
   final-gate:
-    needs: [test, report, custom]
+    needs: [test, report{% if enable_custom_ci %}, custom{% endif %}]
     if: {% raw %}always(){% endraw %}
     runs-on: ubuntu-latest
     permissions: {}
@@ -62,4 +64,3 @@ jobs:
         run: |
           python3 -c 'import json, os, sys; needs = json.loads(os.environ["NEEDS_JSON"]); bad = {k: v.get("result") for k, v in needs.items() if v.get("result") != "success"}; sys.exit("failing gates: %s" % bad if bad else print("all gate jobs succeeded"))'
         shell: bash
-{%- endif %}
