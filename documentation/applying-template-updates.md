@@ -213,3 +213,44 @@ stably-named `final-gate` aggregate over the template gates.
   custom flag off is not a rollback of the aggregate. Coordinate
   it with whoever holds repository settings; the template only
   guarantees the job name is stable.
+
+## Release Fragment Gate
+
+Publication-enabled renders enforce towncrier fragment presence at
+release time; there is no opt-in flag, because enforcement is the
+point.
+
+- **Scope.** The gate applies only on push events to version tags in
+  publication-enabled renders. The `check-if-release` job counts
+  non-symlink regular `*.rst` files under `.auxiliary/data/towncrier/`
+  and emits a distinct `fragments-present` signal alongside the
+  unchanged tag-match build decision, so the package remains
+  eligible on matching tags and the late wheel-version check runs
+  on otherwise eligible runs; on fragmentless runs it does not
+  execute, because the eligibility job skips through the needs
+  cone. A `.gitignore`, an `*.rst`-named subdirectory, and
+  symlinked entries never satisfy the signal; a missing directory
+  reports absent.
+- **Withholding.** On an absent signal every publishing write is
+  withheld: the publication-branch update and Pages deploy in
+  `docsgen`, and PyPI/GitHub publication (including attestations)
+  through the publication-eligibility chain. Test, report, and
+  package jobs complete subject to their existing prerequisites
+  (a fragmentless mismatched tag already has `is-release=false`
+  and no package build), and the run stays green —
+  fragmentlessness is ineligibility with a reason named in the
+  upstream check summary, never a red run from the gate itself.
+  With custom gates enabled the two withhold independently.
+- **Manual-dispatch exception.** Manual dispatch on a tag or a
+  branch ref bypasses the gate and the signal reports present:
+  deliberate operator ref selection is the trust premise (the same
+  premise as the custom-gates contract), so staging runs on a tag
+  are not gated. This exception is deliberate and documented here
+  rather than hidden.
+- **Limitation.** Presence is not coverage: a standing orphan
+  (`+*.rst`) fragment satisfies the signal without describing the
+  release. The gate catches the zero-fragment bypass class, not
+  the stale-fragment variant — do not oversell it.
+- **Publication-disabled projects** render no fragment logic at all
+  and their docs writes proceed exactly as before. Rollback is
+  reverting the template adoption commit; there is no flag to flip.

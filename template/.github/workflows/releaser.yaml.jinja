@@ -26,6 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       is-release: {% raw %}${{ steps.decide.outputs.is-release }}{% endraw %}
+{%- if enable_publication %}
+      fragments-present: {% raw %}${{ steps.decide.outputs.fragments-present }}{% endraw %}
+{%- endif %}
     steps:
 
       - name: Checkout Sources
@@ -52,13 +55,36 @@ jobs:
               else:
                   is_release = 'false'
                   reason = f"Tag version {tag_version} does not match package version {package_version}; test and report only."
+{%- if enable_publication %}
+          fragments_present = 'true'
+          if environ[ 'GITHUB_EVENT_NAME' ] == 'push' and ref.startswith( 'refs/tags/' ):
+              towncrier_directory = Path( '.auxiliary/data/towncrier' )
+              fragments = tuple(
+                  candidate for candidate in towncrier_directory.glob( '*.rst' )
+                  if candidate.is_file( ) and not candidate.is_symlink( ) )
+              if not fragments:
+                  fragments_present = 'false'
+{%- endif %}
           with open( environ[ 'GITHUB_OUTPUT' ], 'a', encoding = 'utf-8' ) as file:
               print( f"is-release={is_release}", file = file )
+{%- if enable_publication %}
+              print( f"fragments-present={fragments_present}", file = file )
+{%- endif %}
           with open( environ[ 'GITHUB_STEP_SUMMARY' ], 'a', encoding = 'utf-8' ) as file:
               print( '## Release Eligibility', file = file )
               print( f"- Package version: `{package_version}`", file = file )
               print( f"- Is release: `{is_release}`", file = file )
               print( f"- Reason: {reason}", file = file )
+{%- if enable_publication %}
+              print( f"- Fragments present: `{fragments_present}`", file = file )
+              if fragments_present == 'false':
+                  print(
+                      "- Fragment gate: no towncrier `*.rst` fragments in "
+                      "`.auxiliary/data/towncrier/`; publishing writes "
+                      "withheld, other jobs complete subject to their "
+                      "existing prerequisites.",
+                      file = file )
+{%- endif %}
 
   test:
     needs: [initialize]
@@ -79,7 +105,7 @@ jobs:
       python-version: {% raw %}'${{ fromJSON(needs.initialize.outputs.python-versions)[0] }}'{% endraw %}
 
   docsgen:
-    if: {% raw %}${{ needs.check-if-release.outputs.is-release == 'true'{% endraw %}{% if enable_custom_ci %} && needs.custom.result == 'success'{% endif %}{% raw %} }}{% endraw %}
+    if: {% raw %}${{ needs.check-if-release.outputs.is-release == 'true'{% endraw %}{% if enable_publication %} && needs.check-if-release.outputs.fragments-present == 'true'{% endif %}{% if enable_custom_ci %} && needs.custom.result == 'success'{% endif %}{% raw %} }}{% endraw %}
     needs: [check-if-release, initialize, report{% if enable_custom_ci %}, custom{% endif %}]
     permissions:
       contents: write
@@ -116,7 +142,7 @@ jobs:
   {%- if enable_publication %}
 
   check-if-publish:
-    needs: [package, test, report, docsgen{% if enable_custom_ci %}, custom{% endif %}]
+    needs: [package, test, report, docsgen, check-if-release{% if enable_custom_ci %}, custom{% endif %}]
     runs-on: ubuntu-latest
     outputs:
       package-version: {% raw %}${{ steps.decide.outputs.package-version }}{% endraw %}
@@ -135,6 +161,8 @@ jobs:
 
       - name: Determine Publication Eligibility
         id: decide
+        env:
+          FRAGMENTS_PRESENT: {% raw %}${{ needs.check-if-release.outputs.fragments-present }}{% endraw %}
         shell: python
         run: |
           from email import message_from_bytes
@@ -177,6 +205,9 @@ jobs:
               else:
                   should_publish = 'false'
                   reason = f"Tag version {tag_version} does not match package version {package_version}."
+          fragments_absent = environ.get( 'FRAGMENTS_PRESENT' ) == 'false'
+          if fragments_absent:
+              should_publish = 'false'
           with open( environ[ 'GITHUB_OUTPUT' ], 'a', encoding = 'utf-8' ) as file:
               print( f"package-version={package_version}", file = file )
               print( f"should-publish={should_publish}", file = file )
@@ -191,6 +222,11 @@ jobs:
                   print( f"- Tag version: `{tag_version}`", file = file )
               print( f"- Should publish: `{should_publish}`", file = file )
               print( f"- Reason: {reason}", file = file )
+              if fragments_absent:
+                  print(
+                      "- Fragment gate: no towncrier `*.rst` fragments; "
+                      "publication withheld by the release fragment gate.",
+                      file = file )
 
   publish-pypi:
     if: {% raw %}${{ needs.check-if-publish.outputs.should-publish == 'true'{% endraw %}{% if enable_custom_ci %} && needs.custom.result == 'success'{% endif %}{% raw %} && (inputs.which-pypi == 'testpypi' || startsWith(github.ref, 'refs/tags/')) }}{% endraw %}
