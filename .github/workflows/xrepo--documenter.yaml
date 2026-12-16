@@ -11,9 +11,16 @@ on:
       python-version:
         required: true
         type: string
+      doxite-version:
+        description: 'Pinned doxite version for website utility.'
+        default: '0.1.1'
+        required: false
+        type: string
       emcd-projects-version:
-        description: 'Pinned emcd-projects version for website utility.'
-        default: '1.62.3'
+        description: >-
+          Deprecated transition input, accepted for caller compatibility
+          and ignored; doxite-version governs. Retained so existing
+          callers passing the former pin keep validating during rollout.
         required: false
         type: string
       production:
@@ -64,11 +71,11 @@ jobs:
           hatch --env develop run docsgen
         shell: bash
 
-      - name: Install Website Utility
-        run: |
-          uv --version
-          uv tool install 'emcd-projects==${{ inputs.emcd-projects-version }}'
-          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
+      - name: Install Doxite
+        id: doxite
+        uses: emcd/doxite/.github/actions/setup-doxite@gha-1
+        with:
+          version: ${{ inputs.doxite-version }}
 
       # TODO: Sign commit with GPG key or use Github API.
       #       If Github API, need to upload tarball to LFS endpoint first.
@@ -89,8 +96,8 @@ jobs:
             needs_tracks=true
           fi
           if [ "${needs_tracks}" = true ]; then
-            emcdproj website update --help | grep -q -e '--configuration' || {
-              echo 'Installed utility lacks track support; set emcd-projects-version to a release with publisher tracks.' >&2
+            doxite update --help | grep -q -e '--configuration' || {
+              echo 'Installed doxite lacks track support; set doxite-version to a release with publisher tracks.' >&2
               exit 1
             }
           fi
@@ -107,7 +114,7 @@ jobs:
             production_args=""
           fi
           # shellcheck disable=SC2086
-          emcdproj website update "${version}" ${production_args} ${config_args}
+          doxite update "${version}" ${production_args} ${config_args}
           echo "website=$(pwd)/.auxiliary/artifacts/website" >>${GITHUB_OUTPUT}
           cat ${GITHUB_OUTPUT}
         shell: bash
