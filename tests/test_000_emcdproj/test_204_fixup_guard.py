@@ -25,6 +25,8 @@ import subprocess as _subprocess
 import sys as _sys
 from pathlib import Path as _Path
 
+import pytest as _pytest
+
 _SCRIPT = (
     _Path( __file__ ).resolve( ).parents[ 2 ]
     / '.auxiliary/scripts/check-fixup-push.py'
@@ -417,7 +419,8 @@ def test_017_installer_repairs_nonexecutable_reinstall(
     dest = repo / '.git/hooks/pre-push.legacy'
     _shutil.copyfile( _SCRIPT, dest )
     dest.chmod( 0o644 )
-    assert not _os.access( dest, _os.X_OK )
+    if _sys.platform != 'win32':
+        assert not _os.access( dest, _os.X_OK )
     proc = _run_installer( repo )
     assert proc.returncode == 0
     assert _os.access( dest, _os.X_OK )
@@ -502,6 +505,10 @@ def test_021_env_mode_defers_to_recognized_legacy_guard(
     assert proc.returncode == 0
 
 
+@_pytest.mark.skipif(
+    _sys.platform == 'win32',
+    reason = 'symlink creation needs privilege on Windows',
+)
 def test_022_installer_refuses_dangling_symlink( provide_tempdir ):
     ''' Dangling symlink destinations refuse without any mutation. '''
     repo = _bare_repo( _Path( provide_tempdir ) )
@@ -515,6 +522,10 @@ def test_022_installer_refuses_dangling_symlink( provide_tempdir ):
     assert dest.readlink( ) == target
 
 
+@_pytest.mark.skipif(
+    _sys.platform == 'win32',
+    reason = 'symlink creation needs privilege on Windows',
+)
 def test_023_installer_refuses_symlink_to_file( provide_tempdir ):
     ''' Symlinks to regular files refuse; target bytes stay intact. '''
     repo = _bare_repo( _Path( provide_tempdir ) )
