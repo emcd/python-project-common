@@ -1,0 +1,33 @@
+name: local-tester
+
+# Consumer-owned starting point for the template `custom` gate job. Fill in
+# real gates; this stub fails loudly until replaced. Never overwritten by
+# template updates (_skip_if_exists).
+on:
+  workflow_call:
+    inputs:
+      platforms:
+        description: 'JSON array of runner-label strings.'
+        required: true
+        type: string
+      python-versions:
+        description: 'JSON array of Python versions under test.'
+        required: true
+        type: string
+      matrix-exclusions:
+        description: 'JSON array of matrix exclusions.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  implement:
+    runs-on: ubuntu-latest
+    steps:
+
+      - name: Fail Loudly Until Implemented
+        run: |
+          echo 'local--tester.yaml is a stub: implement consumer gates, keeping the declared inputs.' >&2
+          exit 1

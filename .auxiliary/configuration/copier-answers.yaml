@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier
-_commit: v1.64.0
+_commit: v1.65.0
 _src_path: gh:emcd/python-project-common
 author_email: emcd@users.noreply.github.com
 author_name: Eric McDonald
@@ -7,6 +7,7 @@ description: Project management utilities.
 development_status: 3 - Alpha
 distribution_name: emcd-projects
 enable_cli: true
+enable_custom_ci: false
 enable_executables: false
 enable_property_tests: false
 enable_publication: true
