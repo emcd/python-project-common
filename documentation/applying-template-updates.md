@@ -83,6 +83,12 @@ line rather than assuming it.
    --config .auxiliary/configuration/pre-commit.yaml` so any new hook
    types land — with a system-wide `pre-commit` installed via
    `uv tool install pre-commit`, independent of any Hatch environment.
+   Then install the fixup guard's legacy hook (see Fixup Guard Hook)
+   by running `python3 .auxiliary/scripts/install-fixup-guard.py`,
+   which resolves the actual Git hooks directory, installs the guard
+   executable as `pre-push.legacy`, and refuses to overwrite an
+   unrelated legacy hook. Repeat the install after any
+   `pre-commit install -f`, which can remove legacy hooks.
 6. **Python baseline is set by the template, not chosen per project.**
    The questionnaire enforces `>= 3.12`; the floor moves only with a
    template release, and the baseline data file carries it across.
@@ -254,3 +260,35 @@ point.
 - **Publication-disabled projects** render no fragment logic at all
   and their docs writes proceed exactly as before. Rollback is
   reverting the template adoption commit; there is no flag to flip.
+
+## Fixup Guard Hook
+
+Generated projects ship a pre-push guard
+(`.auxiliary/scripts/check-fixup-push.py`) that refuses pushes
+introducing `fixup!`, `squash!`, or `amend!` commits to `master` or
+`release-*` branches. Install it as the legacy hook after installing
+pre-commit hooks (Principle 5) by running
+`python3 .auxiliary/scripts/install-fixup-guard.py`; do not copy the
+script by hand, as a plain copy lands non-executable and pre-commit
+silently skips non-executable legacy hooks.
+Pre-commit runs legacy hooks first with the original ref-update
+stream intact, so with the legacy hook installed every protected
+update in a push is checked before the existing checks delegate —
+including protected-ref creations pre-commit's own presentation
+would skip. The check is scoped to the pushed range, and a new
+protected ref's baseline is remote protected history (`master` and
+`release-*` tracking refs) only, so history reachable solely from
+exempt review refs cannot be grandfathered in, while fixups already
+in protected remote history never retrigger it. Tags and
+feature/review branches are exempt, where unsquashed stacks
+legitimately live until approval. Without the legacy hook, the
+same script wired as a regular pre-push hook still checks the
+update pre-commit presents (first ref only, with a synthesized
+range that can scan merged side history, so it can disagree with
+the legacy verdict on merges) — a fallback, not the supported
+configuration; when a recognized executable legacy guard is
+installed, the regular entry defers to it entirely so the two
+never disagree. The
+guard is an early warning at the push
+boundary, not a server-side gate: `--no-verify` bypasses it, and
+branch protection remains the authoritative control.
