@@ -33,12 +33,12 @@ _ZERO = '0' * 40
 
 
 def _clean_env( ) -> dict:
-    ''' Returns the environment minus inherited GIT_* routing vars. '''
+    ''' Returns env minus inherited GIT_*/PRE_COMMIT_* routing vars. '''
     import os as _os
 
     return {
         key: value for key, value in _os.environ.items( )
-        if not key.startswith( 'GIT_' )
+        if not key.startswith( ( 'GIT_', 'PRE_COMMIT_' ) )
     }
 
 
