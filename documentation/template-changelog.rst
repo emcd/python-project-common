@@ -28,6 +28,50 @@ These release notes summarize changes to the Copier template and generated
 projects.
 
 
+Copier Template 1.65.0 (2026-12-19)
+===================================
+
+Enhancements
+------------
+
+- Add opt-in extensible CI gates behind ``enable_custom_ci``:
+  consumer-owned ``local--tester.yaml``/``local--releaser.yaml`` gates
+  run least-privilege and join the release-eligibility boundary, with
+  digest-verified distribution restores and ``workflow_call``-only
+  validation of consumer files.
+- Render the tester ``final-gate`` aggregate unconditionally, so a
+  stably named gate check exists with the custom flag off as well as
+  on.
+- Add a release fragment gate: version-tag pushes in
+  publication-enabled renders require at least one towncrier fragment
+  before any publishing write proceeds, while test, report, and
+  package complete subject to their existing prerequisites. Manual
+  dispatches bypass the gate under the trusted operator-ref premise.
+- Cut the shared documenter over to ``doxite`` 0.1.1 (``gha-1.12``
+  float): the attested release binary is SHA-256 and provenance
+  verified before use, selected by the ``doxite-version`` input. The
+  former ``emcd-projects-version`` input is retained as a deprecated,
+  ignored transition input so existing callers keep validating.
+
+Repairs
+-------
+
+- Pin the Ruff version across the hook and develop environments, and
+  suppress ``PLR0917`` for test files.
+- Track ``tar.zst``/``tar.zstd`` publication archives with Git LFS,
+  matching the Rust lane attribute rules.
+- Point the generated contribution guide at the current agent
+  entrypoint documentation.
+- Rebase skeleton type aliases to Python 3.12 ``type`` statements.
+
+Removals
+--------
+
+- Remove the experimental Claude GitHub integration
+  (``claude.yaml`` caller and the shared ``xrepo--claude.yaml``
+  workflow, retired with the ``gha-1.12`` float).
+
+
 Copier Template 1.64.0 (2026-11-13)
 ===================================
 
