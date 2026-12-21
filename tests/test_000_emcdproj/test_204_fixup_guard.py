@@ -25,8 +25,6 @@ import subprocess as _subprocess
 import sys as _sys
 from pathlib import Path as _Path
 
-import pytest as _pytest
-
 _SCRIPT = (
     _Path( __file__ ).resolve( ).parents[ 2 ]
     / '.auxiliary/scripts/check-fixup-push.py'
@@ -360,105 +358,7 @@ def test_014_legacy_hook_allows_merged_protected_history(
     assert proc.returncode == 0
 
 
-_INSTALLER = (
-    _Path( __file__ ).resolve( ).parents[ 2 ]
-    / '.auxiliary/scripts/install-fixup-guard.py'
-)
-
-
-def _run_installer( repo: _Path ) -> _subprocess.CompletedProcess:
-    ''' Runs the guard installer inside a fixture repository. '''
-    return _subprocess.run(  # noqa: S603 — fixed interpreter, fixture only
-        [ _sys.executable, str( _INSTALLER ) ],
-        cwd = str( repo ),
-        env = _clean_env( ),
-        capture_output = True,
-        text = True,
-        check = False,
-    )
-
-
-def _bare_repo( root: _Path ) -> _Path:
-    ''' Creates an empty git repository for installer scenarios. '''
-    repo = root / 'fresh'
-    repo.mkdir( )
-    _git( repo, 'init', '-b', 'master' )
-    return repo
-
-
-def test_015_installer_installs_executable_legacy( provide_tempdir ):
-    ''' Fresh installation lands executable with guard content. '''
-    import os as _os
-
-    repo = _bare_repo( _Path( provide_tempdir ) )
-    proc = _run_installer( repo )
-    dest = repo / '.git/hooks/pre-push.legacy'
-    assert proc.returncode == 0
-    assert dest.read_bytes( ) == _SCRIPT.read_bytes( )
-    assert _os.access( dest, _os.X_OK )
-
-
-def test_016_installer_refuses_unrelated_legacy_hook( provide_tempdir ):
-    ''' Different pre-existing content is never silently overwritten. '''
-    repo = _bare_repo( _Path( provide_tempdir ) )
-    dest = repo / '.git/hooks/pre-push.legacy'
-    dest.write_text( 'unrelated hook\n' )
-    proc = _run_installer( repo )
-    assert proc.returncode == 1
-    assert dest.read_text( ) == 'unrelated hook\n'
-
-
-def test_017_installer_repairs_nonexecutable_reinstall(
-    provide_tempdir,
-):
-    ''' Identical but non-executable installs are repaired in place. '''
-    import os as _os
-    import shutil as _shutil
-
-    repo = _bare_repo( _Path( provide_tempdir ) )
-    dest = repo / '.git/hooks/pre-push.legacy'
-    _shutil.copyfile( _SCRIPT, dest )
-    dest.chmod( 0o644 )
-    if _sys.platform != 'win32':
-        assert not _os.access( dest, _os.X_OK )
-    proc = _run_installer( repo )
-    assert proc.returncode == 0
-    assert _os.access( dest, _os.X_OK )
-
-
-def test_018_installer_upgrades_older_guard_install(
-    provide_tempdir,
-):
-    ''' Recognizably older guard copies upgrade instead of refusing. '''
-    repo = _bare_repo( _Path( provide_tempdir ) )
-    dest = repo / '.git/hooks/pre-push.legacy'
-    dest.write_text(
-        '#!/usr/bin/env python3\n'
-        '"""Reject fixup commits entering protected branches '
-        '(older)."""\n' )
-    proc = _run_installer( repo )
-    assert proc.returncode == 0
-    assert dest.read_bytes( ) == _SCRIPT.read_bytes( )
-
-
-def test_019_installer_resolves_common_hooks_in_worktree(
-    provide_tempdir,
-):
-    ''' Linked worktrees install into the common hooks directory. '''
-    import os as _os
-
-    repo = _bare_repo( _Path( provide_tempdir ) )
-    _commit( repo, 'base', 'Base change.' )
-    linked = _Path( provide_tempdir ) / 'linked'
-    _git( repo, 'worktree', 'add', str( linked ) )
-    proc = _run_installer( linked )
-    dest = repo / '.git/hooks/pre-push.legacy'
-    assert proc.returncode == 0
-    assert dest.exists( )
-    assert _os.access( dest, _os.X_OK )
-
-
-def test_020_env_mode_ignores_unrelated_legacy_hook(
+def test_015_env_mode_ignores_unrelated_legacy_hook(
     provide_tempdir,
 ):
     ''' Unrelated executable legacy hooks never suppress the guard. '''
@@ -481,72 +381,19 @@ def test_020_env_mode_ignores_unrelated_legacy_hook(
     assert 'fixup! Base change.' in proc.stderr
 
 
-def test_021_env_mode_defers_to_recognized_legacy_guard(
-    provide_tempdir,
-):
-    ''' Recognized executable legacy guards own the verdict. '''
-    import shutil as _shutil
-
+def test_016_env_mode_clean_update_passes( provide_tempdir ):
+    ''' Ordinary clean protected updates pass in env presentation. '''
     repo, base = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    legacy = repo / '.git/hooks/pre-push.legacy'
-    _shutil.copyfile( _SCRIPT, legacy )
-    legacy.chmod( 0o755 )
+    clean = _commit( repo, 'clean', 'Clean change.' )
     proc = _run_guard_env(
         repo,
         {
             'PRE_COMMIT_LOCAL_BRANCH': 'refs/heads/master',
             'PRE_COMMIT_REMOTE_BRANCH': 'refs/heads/master',
-            'PRE_COMMIT_TO_REF': fixup,
+            'PRE_COMMIT_TO_REF': clean,
             'PRE_COMMIT_FROM_REF': base,
             'PRE_COMMIT_REMOTE_NAME': 'origin',
         },
     )
     assert proc.returncode == 0
-
-
-@_pytest.mark.skipif(
-    _sys.platform == 'win32',
-    reason = 'symlink creation needs privilege on Windows',
-)
-def test_022_installer_refuses_dangling_symlink( provide_tempdir ):
-    ''' Dangling symlink destinations refuse without any mutation. '''
-    repo = _bare_repo( _Path( provide_tempdir ) )
-    dest = repo / '.git/hooks/pre-push.legacy'
-    target = _Path( provide_tempdir ) / 'outside-target'
-    dest.symlink_to( target )
-    proc = _run_installer( repo )
-    assert proc.returncode == 1
-    assert not target.exists( )
-    assert dest.is_symlink( )
-    assert dest.readlink( ) == target
-
-
-@_pytest.mark.skipif(
-    _sys.platform == 'win32',
-    reason = 'symlink creation needs privilege on Windows',
-)
-def test_023_installer_refuses_symlink_to_file( provide_tempdir ):
-    ''' Symlinks to regular files refuse; target bytes stay intact. '''
-    repo = _bare_repo( _Path( provide_tempdir ) )
-    dest = repo / '.git/hooks/pre-push.legacy'
-    target = _Path( provide_tempdir ) / 'outside-target'
-    target.write_text( 'unrelated target\n' )
-    dest.symlink_to( target )
-    proc = _run_installer( repo )
-    assert proc.returncode == 1
-    assert target.read_text( ) == 'unrelated target\n'
-    assert dest.is_symlink( )
-
-
-def test_024_installer_refuses_directory_destination(
-    provide_tempdir,
-):
-    ''' Non-regular destinations refuse and remain untouched. '''
-    repo = _bare_repo( _Path( provide_tempdir ) )
-    dest = repo / '.git/hooks/pre-push.legacy'
-    dest.mkdir( )
-    proc = _run_installer( repo )
-    assert proc.returncode == 1
-    assert dest.is_dir( )
-    assert not dest.is_symlink( )
+    assert proc.stderr == ''

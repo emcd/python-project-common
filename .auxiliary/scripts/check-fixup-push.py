@@ -3,28 +3,34 @@
 
 Autosquash discipline guard for the pre-push stage: commits whose
 subject starts with ``fixup!``, ``squash!``, or ``amend!`` must be
-folded before they reach ``master`` or a ``release-*`` branch. The
-check is range-scoped to the commits a push introduces, so fixup
-commits already present in remote history never retrigger it. Tags
-and non-protected branches are exempt: stacks legitimately live
+folded before they reach ``master`` or a ``release-*`` branch. In
+the ordinary old..new case the check is range-scoped to the
+commits a push introduces, so fixup commits already present in
+remote history never retrigger it there (synthesized ranges below
+can revisit merged side history and report them again). Tags and
+non-protected branches are exempt: stacks legitimately live
 unsquashed on feature and review branches until final approval.
 
-Push ref updates arrive two ways. Installed as the legacy pre-push
-hook (``.git/hooks/pre-push.legacy``, via install-fixup-guard.py),
-pre-commit runs this script first with the original stdin stream
-intact, so every protected update is checked before existing checks
-delegate — including protected-ref creations pre-commit would
-otherwise present with no unpublished commits. That legacy path is
-the supported configuration. Run as a regular pre-commit hook, it
-reads the ``PRE_COMMIT_*`` environment pre-commit sets (pre-commit
-consumes stdin itself and presents the first ref update only, with
-a synthesized range that can scan merged side history); that entry
-is a fallback for clones where the legacy guard is absent,
-unrecognized, or not executable, and it defers entirely when a
-recognized executable legacy guard is installed so the two paths
-never disagree. Run directly as a
-git pre-push hook, it reads the standard ref-update lines from
-stdin and checks every line.
+Push ref updates arrive two ways. Run as a regular pre-commit hook
+(the supported managed configuration), this script reads the
+``PRE_COMMIT_*`` environment pre-commit sets and judges the update
+pre-commit presents, with these stated limits: an ordinary update
+to an existing protected ref whose old object is locally known
+checks old..new; later updates in a multi-ref push are unexamined;
+deletions are ignorable. Creations and updates whose old object
+is locally missing may be unpresented; presented with a
+synthesized FROM/TO range (pre-commit computes the from-ref from
+the first unpublished commit, a range that can revisit merged
+side history and report already-protected fixups again); or
+presented root-introducing style with ref names but no FROM/TO
+range at all, in which case the local ref is resolved and checked
+over the protected-history baseline.
+That presented-update contract is the guarantee: ordinary
+presented single-ref protection, not blanket enforcement over
+every protected-branch push. Run directly as a git pre-push hook
+(available for native installs, not a template-managed
+configuration), it reads the standard ref-update lines from stdin
+and checks every line.
 
 For ref creations (zero old value), the baseline excludes only
 history already reachable from protected remote branches (``master``
@@ -40,7 +46,6 @@ import sys as _sys
 _PREFIXES: tuple[ str, ... ] = ( 'fixup!', 'squash!', 'amend!' )
 _REF_FIELDS = 4
 _ZERO = '0' * 40
-_MARKER = b'Reject fixup commits entering protected branches'
 
 
 def is_zero_sha( sha: str ) -> bool:
@@ -101,21 +106,6 @@ def pushed_commits( local_sha: str, remote_sha: str ) -> list[ str ]:
     return [ line for line in output.splitlines( ) if line.strip( ) ]
 
 
-def legacy_installed( ) -> bool:
-    ''' Reports whether a recognized executable legacy guard exists. '''
-    hooks_dir = run_git(
-        [ 'rev-parse', '--path-format=absolute', '--git-path', 'hooks' ]
-    ).strip( )
-    legacy = _os.path.join( hooks_dir, 'pre-push.legacy' )
-    if not _os.access( legacy, _os.X_OK ):
-        return False
-    try:
-        with open( legacy, 'rb' ) as stream:
-            return _MARKER in stream.read( )
-    except OSError:
-        return False
-
-
 def env_updates( ) -> list[ tuple[ str, str, str, str ] ]:
     ''' Reads the single ref update pre-commit presents via the env. '''
     remote_ref = _os.environ.get( 'PRE_COMMIT_REMOTE_BRANCH', '' )
@@ -143,11 +133,8 @@ def stdin_updates( ) -> list[ tuple[ str, str, str, str ] ]:
 def find_offenders( ) -> list[ tuple[ str, str ] ]:
     ''' Collects (remote ref, subject) pairs offending in the push. '''
     offenders: list[ tuple[ str, str ] ] = [ ]
-    presented = env_updates( )
-    if presented and legacy_installed( ):
-        return offenders
     for _lref, local_sha, remote_ref, remote_sha in (
-        presented or stdin_updates( )
+        env_updates( ) or stdin_updates( )
     ):
         if is_zero_sha( local_sha ) or not is_protected( remote_ref ):
             continue

@@ -83,12 +83,16 @@ line rather than assuming it.
    --config .auxiliary/configuration/pre-commit.yaml` so any new hook
    types land — with a system-wide `pre-commit` installed via
    `uv tool install pre-commit`, independent of any Hatch environment.
-   Then install the fixup guard's legacy hook (see Fixup Guard Hook)
-   by running `python3 .auxiliary/scripts/install-fixup-guard.py`,
-   which resolves the actual Git hooks directory, installs the guard
-   executable as `pre-push.legacy`, and refuses to overwrite an
-   unrelated legacy hook. Repeat the install after any
-   `pre-commit install -f`, which can remove legacy hooks.
+   Then retire any pilot legacy guard installation (see Fixup Guard
+   Hook). Resolve the actual hooks directory (also correct from
+   linked worktrees) with `git rev-parse --path-format=absolute
+   --git-path hooks`, and remove its `pre-push.legacy` only when it
+   is a regular file (never a symlink) containing the exact marker
+   `Reject fixup commits entering protected branches`. Leave the
+   occupant untouched when anything is uncertain — symlink,
+   non-regular file, or marker absent — so Git LFS or any other
+   legacy hook stays intact. New installations need no legacy
+   step — the regular pre-push entry below is the configuration.
 6. **Python baseline is set by the template, not chosen per project.**
    The questionnaire enforces `>= 3.12`; the floor moves only with a
    template release, and the baseline data file carries it across.
@@ -264,31 +268,29 @@ point.
 ## Fixup Guard Hook
 
 Generated projects ship a pre-push guard
-(`.auxiliary/scripts/check-fixup-push.py`) that refuses pushes
-introducing `fixup!`, `squash!`, or `amend!` commits to `master` or
-`release-*` branches. Install it as the legacy hook after installing
-pre-commit hooks (Principle 5) by running
-`python3 .auxiliary/scripts/install-fixup-guard.py`; do not copy the
-script by hand, as a plain copy lands non-executable and pre-commit
-silently skips non-executable legacy hooks.
-Pre-commit runs legacy hooks first with the original ref-update
-stream intact, so with the legacy hook installed every protected
-update in a push is checked before the existing checks delegate —
-including protected-ref creations pre-commit's own presentation
-would skip. The check is scoped to the pushed range, and a new
-protected ref's baseline is remote protected history (`master` and
-`release-*` tracking refs) only, so history reachable solely from
-exempt review refs cannot be grandfathered in, while fixups already
-in protected remote history never retrigger it. Tags and
+(`.auxiliary/scripts/check-fixup-push.py`, wired as the first
+regular pre-push hook) that refuses pushes introducing `fixup!`,
+`squash!`, or `amend!` commits to `master` or `release-*`
+branches. Its guarantee is the update pre-commit presents: an
+ordinary update to an existing protected ref whose old object is
+locally known checks old..new. Later updates in a multi-ref push
+may be unseen, creations or updates whose old object is locally
+missing may be unpresented, and presented creations can arrive
+with a synthesized FROM/TO range (which can revisit merged side
+history) or root-introducing style with ref names but no FROM/TO
+range (resolved locally over protected-history baseline) — those
+shapes are stated limits, not coverage. Tags and
 feature/review branches are exempt, where unsquashed stacks
-legitimately live until approval. Without the legacy hook, the
-same script wired as a regular pre-push hook still checks the
-update pre-commit presents (first ref only, with a synthesized
-range that can scan merged side history, so it can disagree with
-the legacy verdict on merges) — a fallback, not the supported
-configuration; when a recognized executable legacy guard is
-installed, the regular entry defers to it entirely so the two
-never disagree. The
-guard is an early warning at the push
-boundary, not a server-side gate: `--no-verify` bypasses it, and
-branch protection remains the authoritative control.
+legitimately live until approval. The guard is an early warning
+at the push boundary, not a server-side gate: `--no-verify`
+bypasses it, and branch protection remains the authoritative
+control. Pilot installations that placed the guard in the legacy
+slot (`pre-push.legacy`) retire it under Principle 5 — actual
+hooks path via `git rev-parse --path-format=absolute --git-path
+hooks`, regular file only (never a symlink), exact marker
+`Reject fixup commits entering protected branches`, uncertain
+occupants left untouched, so Git LFS or any other legacy hook
+stays intact. No deferral logic remains: the regular entry always
+judges the presented update. The script also reads raw stdin ref lines when run
+directly as a Git hook; that mode remains available for native
+installs but is not a template-managed configuration.
