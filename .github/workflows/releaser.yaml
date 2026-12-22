@@ -189,7 +189,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.which-pypi || 'pypi' }}
-      url: ${{ fromJSON(needs.initialize.outputs.pypi-package-urls)[inputs.which-pypi || 'pypi'] }}emcdproj
+      url: ${{ fromJSON(needs.initialize.outputs.pypi-package-urls)[inputs.which-pypi || 'pypi'] }}emcd-projects
     permissions:
       id-token: write  # Only needed for PyPI trusted publishing
     steps:

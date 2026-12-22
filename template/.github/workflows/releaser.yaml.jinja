@@ -234,7 +234,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: {% raw %}${{ inputs.which-pypi || 'pypi' }}{% endraw %}
-      url: {% raw %}${{ fromJSON(needs.initialize.outputs.pypi-package-urls)[inputs.which-pypi || 'pypi'] }}{% endraw %}{{ package_name }}
+      url: {% raw %}${{ fromJSON(needs.initialize.outputs.pypi-package-urls)[inputs.which-pypi || 'pypi'] }}{% endraw %}{{ distribution_name }}
     permissions:
       id-token: write  # Only needed for PyPI trusted publishing
     steps:
