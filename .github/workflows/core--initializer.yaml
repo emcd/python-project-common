@@ -43,10 +43,30 @@ jobs:
         id: platforms
         run: |
           set -eu
-          platforms="$(jq --compact-output <<EOF
-          [ "ubuntu-latest", "macos-latest", "windows-latest" ]
+          cells="$(jq --compact-output --slurp '.' <<'EOF'
+
+          {"os": "linux", "cpu": "x86_64", "runner": "ubuntu-latest"}
+          {"os": "macos", "cpu": "arm64", "runner": "macos-latest"}
+          {"os": "windows", "cpu": "x86_64", "runner": "windows-latest"}
           EOF
           )"
+          if [ "$(echo "${cells}" | jq --arg os "linux" '[.[] | select(.os == $os)] | length')" -eq 0 ]; then
+            echo "::error::Selected operating system 'linux' emits no CI cells; select another CPU architecture for it or adjust platform_exclusions" >&2
+            exit 1
+          fi
+          if [ "$(echo "${cells}" | jq --arg os "macos" '[.[] | select(.os == $os)] | length')" -eq 0 ]; then
+            echo "::error::Selected operating system 'macos' emits no CI cells; select another CPU architecture for it or adjust platform_exclusions" >&2
+            exit 1
+          fi
+          if [ "$(echo "${cells}" | jq --arg os "windows" '[.[] | select(.os == $os)] | length')" -eq 0 ]; then
+            echo "::error::Selected operating system 'windows' emits no CI cells; select another CPU architecture for it or adjust platform_exclusions" >&2
+            exit 1
+          fi
+          if [ "$(echo "${cells}" | jq 'length')" -eq 0 ]; then
+            echo "::error::No platforms would be emitted; adjust operating_systems, cpu_architectures, or platform_exclusions" >&2
+            exit 1
+          fi
+          platforms="$(echo "${cells}" | jq --compact-output '[.[].runner]')"
           echo "platforms=${platforms}" >>${GITHUB_OUTPUT}
           cat ${GITHUB_OUTPUT}
 

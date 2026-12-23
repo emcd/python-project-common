@@ -103,6 +103,54 @@ python_version_min:
         and re-run the update
         {% endif %}
 
+operating_systems:
+    type: str
+    help: Operating systems in the CI matrix
+    multiselect: true
+    choices:
+        - linux
+        - macos
+        - windows
+    default:
+        - linux
+        - macos
+        - windows
+    validator: >-
+        {% if not operating_systems %}
+        Must specify at least one operating system
+        {% endif %}
+
+cpu_architectures:
+    type: str
+    help: CPU architectures in the CI matrix
+    multiselect: true
+    choices:
+        - x86_64
+        - arm64
+    default:
+        - x86_64
+        - arm64
+    validator: >-
+        {% if not cpu_architectures %}
+        Must specify at least one CPU architecture
+        {% endif %}
+
+platform_exclusions:
+    type: str
+    help: OS:CPU pairs excluded from the CI matrix
+    multiselect: true
+    choices:
+        - linux:x86_64
+        - linux:arm64
+        - macos:x86_64
+        - macos:arm64
+        - windows:x86_64
+        - windows:arm64
+    default:
+        - macos:x86_64
+        - linux:arm64
+        - windows:arm64
+
 development_status:
     type: str
     help: Project development status

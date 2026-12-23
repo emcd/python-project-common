@@ -295,3 +295,20 @@ stays intact. No deferral logic remains: the regular entry always
 judges the presented update. The script also reads raw stdin ref lines when run
 directly as a Git hook; that mode remains available for native
 installs but is not a template-managed configuration.
+
+## Platform Exclusions
+
+CI platform selection is answer-driven: `operating_systems` and
+`cpu_architectures` declare the axes, and `platform_exclusions`
+lists `os:cpu` pairs (for example `macos:x86_64`) excluded from
+emission. The defaults preserve the historical runner matrix
+exactly (`ubuntu-latest`, `macos-latest`, `windows-latest`). New
+answers carry defaults, so a standard update with `--defaults`
+records them without interaction the first time they appear; to
+change the matrix, supply these values via `--data-file` on update
+(see Principle 4; never edit the rendered initializer or the
+answers file). Selections that would leave a chosen
+operating system with no CI cells fail the initializer loudly
+naming the OS. The separate `matrix-exclusions` output still
+excludes `{platform, python-version}` combinations at the tester
+job level and is unchanged.
