@@ -114,6 +114,7 @@ jobs:
     uses: emcd/python-project-common/.github/workflows/xrepo--documenter.yaml@gha-1
     with:
       include-reports: true
+      production: {% raw %}${{ startsWith(github.ref, 'refs/tags/') }}{% endraw %}
       python-version: {% raw %}'${{ fromJSON(needs.initialize.outputs.python-versions)[0] }}'{% endraw %}
 
   package:
