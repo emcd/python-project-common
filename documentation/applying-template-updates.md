@@ -267,9 +267,10 @@ point.
 
 ## Fixup Guard Hook
 
-Generated projects ship a pre-push guard
-(`.auxiliary/scripts/check-fixup-push.py`, wired as the first
-regular pre-push hook) that refuses pushes introducing `fixup!`,
+Generated projects ship a pre-push guard consumed from
+`git-hooks-common` at rev `v1.0.0` (the `check-fixup-push` hook,
+wired first among the pre-push hooks; no vendored script copy)
+that refuses pushes introducing `fixup!`,
 `squash!`, or `amend!` commits to `master` or `release-*`
 branches. Its guarantee is the update pre-commit presents: an
 ordinary update to an existing protected ref whose old object is

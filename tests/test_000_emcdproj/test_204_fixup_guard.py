@@ -18,382 +18,43 @@
 #============================================================================#
 
 
-''' Tests for the fixup-push guard script. '''
+''' Tests pinning fixup-guard consumption from git-hooks-common. '''
 
 
-import subprocess as _subprocess
-import sys as _sys
 from pathlib import Path as _Path
 
-_SCRIPT = (
-    _Path( __file__ ).resolve( ).parents[ 2 ]
-    / '.auxiliary/scripts/check-fixup-push.py'
-)
-_ZERO = '0' * 40
+# PyYAML arrives transitively via the myst-parser docs dependency;
+# it is not a declared dev dependency of this project.
+import yaml as _yaml
+
+_ROOT = _Path( __file__ ).resolve( ).parents[ 2 ]
+_CONFIG = _ROOT / '.auxiliary/configuration/pre-commit.yaml'
 
 
-def _clean_env( ) -> dict:
-    ''' Returns env minus inherited GIT_*/PRE_COMMIT_* routing vars. '''
-    import os as _os
-
-    return {
-        key: value for key, value in _os.environ.items( )
-        if not key.startswith( ( 'GIT_', 'PRE_COMMIT_' ) )
-    }
-
-
-def _git( repo: _Path, *arguments: str ) -> str:
-    ''' Runs one git command in a fixture repository. '''
-    argv = [
-        'git', '-c', 'user.name=Fixture', '-c', 'user.email=f@x.test',
-        '-c', 'commit.gpgsign=false', *arguments,
-    ]
-    proc = _subprocess.run(  # noqa: S603 — fixed argv, fixture only
-        argv,
-        cwd = str( repo ),
-        env = _clean_env( ),
-        capture_output = True,
-        text = True,
-        check = False,
-    )
-    if proc.returncode != 0:
-        raise AssertionError( proc.stderr )
-    return proc.stdout.strip( )
+def _guard_entry( ) -> tuple[ dict, dict ]:
+    ''' Returns the (repo block, hook entry) consuming the guard. '''
+    config = _yaml.safe_load( _CONFIG.read_text( ) )
+    for block in config[ 'repos' ]:
+        if block.get( 'repo' ) == 'https://github.com/emcd/git-hooks-common':
+            for entry in block[ 'hooks' ]:
+                if entry.get( 'id' ) == 'check-fixup-push':
+                    return block, entry
+    raise AssertionError( 'git-hooks-common check-fixup-push not wired' )
 
 
-def _commit( repo: _Path, name: str, subject: str ) -> str:
-    ''' Adds one file change and commits it; returns the new sha. '''
-    counter = len( list( repo.glob( 'file*.txt' ) ) )
-    path = repo / f'file{counter}.txt'
-    path.write_text( name + '\n' )
-    _git( repo, 'add', path.name )
-    _git( repo, 'commit', '-m', subject )
-    return _git( repo, 'rev-parse', 'HEAD' )
+def test_001_guard_consumed_from_git_hooks_common( ):
+    ''' The guard is consumed by pinned rev, not vendored. '''
+    block, entry = _guard_entry( )
+    assert block[ 'rev' ] == 'v1.0.0'
+    assert entry.get( 'fail_fast' ) is True
+    assert not ( _ROOT / '.auxiliary/scripts/check-fixup-push.py' ).exists( )
+    assert not (
+        _ROOT / 'template/.auxiliary/scripts/check-fixup-push.py'
+    ).exists( )
 
 
-def _make_repo( root: _Path ) -> tuple[ _Path, str ]:
-    ''' Creates a repo with one pushed base commit; returns (repo, sha). '''
-    repo = root / 'work'
-    bare = root / 'remote.git'
-    repo.mkdir( )
-    _git( repo, 'init', '-b', 'master' )
-    base = _commit( repo, 'base', 'Base change.' )
-    bare_argv = [ 'git', 'init', '--bare', str( bare ) ]
-    _subprocess.run(  # noqa: S603 — fixed argv, fixture only
-        bare_argv,
-        env = _clean_env( ),
-        capture_output = True,
-        check = False,
-    )
-    _git( repo, 'remote', 'add', 'origin', str( bare ) )
-    _git( repo, 'push', 'origin', 'master' )
-    return repo, base
-
-
-def _run_guard( repo: _Path, lines: str ) -> _subprocess.CompletedProcess:
-    ''' Feeds ref-update lines to the guard script on stdin. '''
-    return _subprocess.run(  # noqa: S603 — fixed interpreter, fixture only
-        [ _sys.executable, str( _SCRIPT ) ],
-        cwd = str( repo ),
-        env = _clean_env( ),
-        input = lines,
-        capture_output = True,
-        text = True,
-        check = False,
-    )
-
-
-def _line(
-    local_ref: str, local_sha: str, remote_ref: str, remote_sha: str
-) -> str:
-    ''' Formats one pre-push stdin ref-update line. '''
-    return f'{local_ref} {local_sha} {remote_ref} {remote_sha}\n'
-
-
-def test_001_fixup_on_master_is_rejected( provide_tempdir ):
-    ''' A fixup commit in the pushed master range refuses the push. '''
-    repo, base = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    proc = _run_guard(
-        repo, _line( 'refs/heads/master', fixup, 'refs/heads/master', base ) )
-    assert proc.returncode == 1
-    assert 'fixup! Base change.' in proc.stderr
-    assert 'refs/heads/master' in proc.stderr
-
-
-def test_002_clean_master_push_passes( provide_tempdir ):
-    ''' Ordinary commits in the pushed master range pass. '''
-    repo, base = _make_repo( _Path( provide_tempdir ) )
-    clean = _commit( repo, 'clean', 'Clean change.' )
-    proc = _run_guard(
-        repo, _line( 'refs/heads/master', clean, 'refs/heads/master', base ) )
-    assert proc.returncode == 0
-    assert proc.stderr == ''
-
-
-def test_003_historical_fixup_outside_range_passes( provide_tempdir ):
-    ''' Fixups already on the remote never retrigger the guard. '''
-    repo, _ = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    _git( repo, 'push', 'origin', 'master' )
-    clean = _commit( repo, 'clean', 'Clean change.' )
-    proc = _run_guard(
-        repo, _line( 'refs/heads/master', clean, 'refs/heads/master', fixup ) )
-    assert proc.returncode == 0
-
-
-def test_004_feature_branch_and_tag_are_exempt( provide_tempdir ):
-    ''' Feature branches and tags may carry unsquashed stacks. '''
-    repo, base = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    feature = _run_guard(
-        repo,
-        _line( 'refs/heads/feature/x', fixup, 'refs/heads/feature/x', base ),
-    )
-    tag = _run_guard(
-        repo, _line( 'refs/tags/v1.0.0', fixup, 'refs/tags/v1.0.0', base ) )
-    assert feature.returncode == 0
-    assert tag.returncode == 0
-
-
-def test_005_new_release_branch_scopes_to_unpublished( provide_tempdir ):
-    ''' Zero remote sha scopes to commits not reachable from remotes. '''
-    repo, _ = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    proc = _run_guard(
-        repo,
-        _line( 'refs/heads/release-1.x', fixup, 'refs/heads/release-1.x',
-               _ZERO ),
-    )
-    assert proc.returncode == 1
-    assert 'release-1.x' in proc.stderr
-
-
-def test_006_squash_and_amend_subjects_are_rejected( provide_tempdir ):
-    ''' squash! and amend! subjects refuse like fixup! subjects. '''
-    repo, base = _make_repo( _Path( provide_tempdir ) )
-    lines = ''
-    tip = base
-    for prefix in ( 'squash!', 'amend!' ):
-        tip = _commit( repo, prefix, f'{prefix} Base change.' )
-        lines += _line(
-            'refs/heads/master', tip, 'refs/heads/master', base )
-        base = tip
-    proc = _run_guard( repo, lines )
-    assert proc.returncode == 1
-    assert 'squash!' in proc.stderr
-    assert 'amend!' in proc.stderr
-
-
-def _run_guard_env(
-    repo: _Path, extra: dict[ str, str ]
-) -> _subprocess.CompletedProcess:
-    ''' Runs the guard with pre-commit environment and empty stdin. '''
-    env = dict( _clean_env( ), **extra )
-    return _subprocess.run(  # noqa: S603 — fixed interpreter, fixture only
-        [ _sys.executable, str( _SCRIPT ) ],
-        cwd = str( repo ),
-        env = env,
-        input = '',
-        capture_output = True,
-        text = True,
-        check = False,
-    )
-
-
-def test_007_precommit_env_mode_rejects_fixup( provide_tempdir ):
-    ''' The pre-commit env presentation refuses like stdin lines do. '''
-    repo, base = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    proc = _run_guard_env(
-        repo,
-        {
-            'PRE_COMMIT_LOCAL_BRANCH': 'refs/heads/master',
-            'PRE_COMMIT_REMOTE_BRANCH': 'refs/heads/master',
-            'PRE_COMMIT_TO_REF': fixup,
-            'PRE_COMMIT_FROM_REF': base,
-            'PRE_COMMIT_REMOTE_NAME': 'origin',
-        },
-    )
-    assert proc.returncode == 1
-    assert 'fixup! Base change.' in proc.stderr
-
-
-def test_008_precommit_env_mode_without_refs_scopes_by_remote(
-    provide_tempdir,
-):
-    ''' Whole-tree presentation scopes by unpublished commits only. '''
-    repo, _ = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    _git( repo, 'branch', 'release-1.x', fixup )
-    proc = _run_guard_env(
-        repo,
-        {
-            'PRE_COMMIT_LOCAL_BRANCH': 'refs/heads/release-1.x',
-            'PRE_COMMIT_REMOTE_BRANCH': 'refs/heads/release-1.x',
-            'PRE_COMMIT_REMOTE_NAME': 'origin',
-        },
-    )
-    assert proc.returncode == 1
-    assert 'release-1.x' in proc.stderr
-
-
-def test_009_branch_deletion_is_not_a_push( provide_tempdir ):
-    ''' Deletion ref updates (zero local sha) pass untouched. '''
-    repo, base = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    proc = _run_guard(
-        repo, _line( 'refs/heads/master', _ZERO, 'refs/heads/master', fixup ) )
-    assert proc.returncode == 0
-    assert base
-
-
-def test_010_multi_ref_push_checks_every_protected_update(
-    provide_tempdir,
-):
-    ''' One push carrying clean master plus fixup release is refused. '''
-    repo, base = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    lines = _line( 'refs/heads/master', base, 'refs/heads/master', base )
-    lines += _line(
-        'refs/heads/release-1.x', fixup, 'refs/heads/release-1.x', _ZERO )
-    proc = _run_guard( repo, lines )
-    assert proc.returncode == 1
-    assert 'release-1.x' in proc.stderr
-    assert 'fixup! Base change.' in proc.stderr
-
-
-def test_011_zero_baseline_ignores_exempt_review_history(
-    provide_tempdir,
-):
-    ''' Review-branch reachability cannot grandfather protected refs. '''
-    repo, _ = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    _git( repo, 'push', 'origin', f'{fixup}:refs/heads/review-x' )
-    proc = _run_guard(
-        repo,
-        _line(
-            'refs/heads/release-1.x', fixup, 'refs/heads/release-1.x',
-            _ZERO ),
-    )
-    assert proc.returncode == 1
-    assert 'fixup! Base change.' in proc.stderr
-
-
-def _install_legacy_hook( repo: _Path ) -> None:
-    ''' Installs guard as legacy hook behind a delegator pre-push shim.
-
-    The shim mirrors what pre-commit's generated pre-push hook does
-    with legacy hooks: invoke pre-push.legacy with the original
-    stdin stream before delegating to existing checks.
-    '''
-    import shutil as _shutil
-
-    hooks = repo / '.git/hooks'
-    hooks.mkdir( parents = True, exist_ok = True )
-    target = hooks / 'pre-push.legacy'
-    _shutil.copyfile( _SCRIPT, target )
-    target.chmod( 0o755 )
-    shim = hooks / 'pre-push'
-    shim.write_text(
-        '#!/bin/sh\nexec "$(dirname "$0")/pre-push.legacy" "$@"\n' )
-    shim.chmod( 0o755 )
-
-
-def _push(
-    repo: _Path, *refspecs: str
-) -> _subprocess.CompletedProcess:
-    ''' Pushes refspecs to origin without invoking helper git config. '''
-    argv = [ 'git', 'push', 'origin', *refspecs ]
-    return _subprocess.run(  # noqa: S603 — fixed git argv, fixture
-        argv,
-        cwd = str( repo ),
-        env = _clean_env( ),
-        capture_output = True,
-        text = True,
-        check = False,
-    )
-
-
-def test_012_legacy_hook_blocks_real_master_push( provide_tempdir ):
-    ''' Installed at the real hook boundary, a fixup push is refused. '''
-    repo, _ = _make_repo( _Path( provide_tempdir ) )
-    _install_legacy_hook( repo )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    proc = _push( repo, 'master' )
-    assert proc.returncode != 0
-    assert 'fixup! Base change.' in proc.stderr
-    assert fixup
-
-
-def test_013_legacy_hook_blocks_protected_creation_from_review(
-    provide_tempdir,
-):
-    ''' Release creation from exempt review history is refused. '''
-    repo, _ = _make_repo( _Path( provide_tempdir ) )
-    _install_legacy_hook( repo )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    review = _push( repo, f'{fixup}:refs/heads/review-x' )
-    assert review.returncode == 0
-    proc = _push( repo, f'{fixup}:refs/heads/release-1.x' )
-    assert proc.returncode != 0
-    assert 'fixup! Base change.' in proc.stderr
-    refs = _git( repo, 'ls-remote', 'origin', 'refs/heads/release-1.x' )
-    assert refs == ''
-
-
-def test_014_legacy_hook_allows_merged_protected_history(
-    provide_tempdir,
-):
-    ''' Clean merges over already-protected history push normally. '''
-    repo, _ = _make_repo( _Path( provide_tempdir ) )
-    _commit( repo, 'fix', 'fixup! Base change.' )
-    _git( repo, 'push', 'origin', 'master' )
-    _install_legacy_hook( repo )
-    _git( repo, 'checkout', '-b', 'side' )
-    _commit( repo, 'side', 'Clean side change.' )
-    _git( repo, 'checkout', 'master' )
-    _git( repo, 'merge', '--no-ff', 'side', '-m', 'Merge clean side.' )
-    proc = _push( repo, 'master' )
-    assert proc.returncode == 0
-
-
-def test_015_env_mode_ignores_unrelated_legacy_hook(
-    provide_tempdir,
-):
-    ''' Unrelated executable legacy hooks never suppress the guard. '''
-    repo, base = _make_repo( _Path( provide_tempdir ) )
-    fixup = _commit( repo, 'fix', 'fixup! Base change.' )
-    legacy = repo / '.git/hooks/pre-push.legacy'
-    legacy.write_text( '#!/bin/sh\nexit 0\n' )
-    legacy.chmod( 0o755 )
-    proc = _run_guard_env(
-        repo,
-        {
-            'PRE_COMMIT_LOCAL_BRANCH': 'refs/heads/master',
-            'PRE_COMMIT_REMOTE_BRANCH': 'refs/heads/master',
-            'PRE_COMMIT_TO_REF': fixup,
-            'PRE_COMMIT_FROM_REF': base,
-            'PRE_COMMIT_REMOTE_NAME': 'origin',
-        },
-    )
-    assert proc.returncode == 1
-    assert 'fixup! Base change.' in proc.stderr
-
-
-def test_016_env_mode_clean_update_passes( provide_tempdir ):
-    ''' Ordinary clean protected updates pass in env presentation. '''
-    repo, base = _make_repo( _Path( provide_tempdir ) )
-    clean = _commit( repo, 'clean', 'Clean change.' )
-    proc = _run_guard_env(
-        repo,
-        {
-            'PRE_COMMIT_LOCAL_BRANCH': 'refs/heads/master',
-            'PRE_COMMIT_REMOTE_BRANCH': 'refs/heads/master',
-            'PRE_COMMIT_TO_REF': clean,
-            'PRE_COMMIT_FROM_REF': base,
-            'PRE_COMMIT_REMOTE_NAME': 'origin',
-        },
-    )
-    assert proc.returncode == 0
-    assert proc.stderr == ''
+def test_002_guard_precedes_other_prepush_hooks( ):
+    ''' The guard block is first under repos, before every other hook. '''
+    config = _yaml.safe_load( _CONFIG.read_text( ) )
+    repos = [ block.get( 'repo' ) for block in config[ 'repos' ] ]
+    assert repos[ 0 ] == 'https://github.com/emcd/git-hooks-common'

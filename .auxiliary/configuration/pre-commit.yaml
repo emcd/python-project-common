@@ -6,6 +6,12 @@ exclude: ^\.auxiliary/pocs?/
 
 repos:
 
+- repo: https://github.com/emcd/git-hooks-common
+  rev: v1.0.0
+  hooks:
+  - id: check-fixup-push
+    fail_fast: true
+
 - repo: https://github.com/pre-commit/pre-commit-hooks
   rev: v6.0.0
   hooks:
@@ -67,15 +73,6 @@ repos:
     always_run: true
     pass_filenames: false
     entry: 'hatch --env develop run pytest'
-
-  - id: check-fixup-push
-    name: 'Check: No Fixup Commits (Protected Branches)'
-    stages: [ 'pre-push' ]
-    fail_fast: true
-    language: system
-    always_run: true
-    pass_filenames: false
-    entry: 'python3 .auxiliary/scripts/check-fixup-push.py'
 
   - id: hatch-pyright
     name: 'Lint: Pyright'
