@@ -44,7 +44,7 @@
    :alt: Python Versions
    :target: https://pypi.org/project/emcd-projects/
 
-🛠️ Administration utilities for managing projects built from the
+🐍 Administration utilities for managing projects built from the
 `emcd/python-project-common <https://github.com/emcd/python-project-common>`_
 Copier template.
 
@@ -172,11 +172,12 @@ Key Subsystem Contracts
 **Static Site Publisher** (``website.py``)
 
 Generates and maintains a static documentation site with versioned content,
-coverage badges, and stable/development aliases. Invoked by the release
-workflow after documentation and coverage artifacts are available.
+coverage badges, and stable/development aliases. Legacy publisher: the
+documenter workflow now invokes ``doxite update`` instead (see below),
+and this module is frozen pending package dissolution.
 
 **Integration with Reusable Workflows**
 
-The ``xrepo--documenter`` workflow invokes ``emcdproj website update`` as part
+The ``xrepo--documenter`` workflow invokes ``doxite update`` as part
 of documentation publication. The ``xrepo--reporter`` workflow produces
 coverage artifacts consumed by the site publisher.
