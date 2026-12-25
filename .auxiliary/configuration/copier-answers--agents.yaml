@@ -1,11 +1,11 @@
 # Changes here will be overwritten by Copier
-_commit: v1.0a19-7-g9682364
+_commit: v1.0a21-11-g4c97e36
 _src_path: gh:emcd/agents-common
 coders:
 - claude
 - codex
 - opencode
-instructions_target: .auxiliary/instructions
+instructions_target: .auxiliary/agents/standards
 languages:
 - python
 - rust

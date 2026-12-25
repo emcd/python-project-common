@@ -43,8 +43,8 @@ Use consistent tags for discoverability:
 ## Recommended `nb` Organization (Project-Defined)
 - Prefer a folder taxonomy of `<issue-type>/<component>` (max depth 2) and avoid mixing top-level component folders with top-level issue-type folders.
 
-- Design rationale belongs in subsystem README files and OpenSpec specs. Avoid a separate `designs/` notebook category because it creates an extra place to look that can go stale.
-- Use `decisions/` only when the project wants optional durable rationale notes outside OpenSpec or architecture README files.
+- Design rationale belongs in subsystem README files and OpenSpec specs; do not create a separate `designs/` notebook category for it.
+- A `decisions/` notebook category is allowed only as a narrow exception: optional durable rationale notes that fit neither an architecture README nor an OpenSpec spec, when the project explicitly wants them. It is not a second home for design discussion.
 - When an idea promotes to a formal OpenSpec proposal, delete or archive the notebook draft so the OpenSpec file is the canonical record.
 - Example component names include `engine`, `mcp`, `tui`, `web`, `handbook`, and `data-models`.
 - This project should define and document its specific component-folder conventions in @.auxiliary/agents/project.md.
