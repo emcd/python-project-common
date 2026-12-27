@@ -54,6 +54,12 @@ package_name:
 description:
     type: str
     help: Brief package description
+    default: ""
+
+mascot_glyph:
+    type: str
+    help: Mascot glyph prefixing the README blurb (empty for none)
+    default: ""
 
 author_name:
     type: str

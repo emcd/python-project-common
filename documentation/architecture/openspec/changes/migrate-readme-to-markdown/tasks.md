@@ -1,28 +1,28 @@
 ## 1. Template Answer and README
 
-- [ ] 1.1 Add the `mascot_glyph` answer (type str, default empty, Rust
+- [x] 1.1 Add the `mascot_glyph` answer (type str, default empty, Rust
   help wording) directly after `description` in `copier.yaml`, and give
   `description` an explicit `default: ""`.
-- [ ] 1.2 Create `template/README.md.jinja` per design D1/D2/D5:
+- [x] 1.2 Create `template/README.md.jinja` per design D1/D2/D5:
   HTML-comment license header, Markdown title and linked-image badges
   under the existing conditionals, the template-owned blurb line after
   the badges, blockquote TODOs (the second under a new `## Usage 💡` heading),
   fenced installation methods, and the
   Contribution / Additional Indicia / catalog sections.
-- [ ] 1.3 Render the catalog with the Rust template's Markdown loop
+- [x] 1.3 Render the catalog with the Rust template's Markdown loop
   format (separators inside the conditionals, single-backtick blurbs)
   so no rendered line carries trailing whitespace.
-- [ ] 1.4 Remove `template/README.rst.jinja`.
+- [x] 1.4 Remove `template/README.rst.jinja`.
 
 ## 2. Template Packaging and Documentation Wiring
 
-- [ ] 2.1 In `template/pyproject.toml.jinja`, point the readme field at
+- [x] 2.1 In `template/pyproject.toml.jinja`, point the readme field at
   `README.md` with `text/markdown` content type and name `README.md`
   in the `[tool.maturin]` include list (Rust-extension renders).
-- [ ] 2.2 Replace `template/documentation/index.rst` with `index.md`
+- [x] 2.2 Replace `template/documentation/index.rst` with `index.md`
   using a MyST `{include}` of `../README.md` and a fenced `{toctree}`
   carrying the existing entries; remove the `.rst` file.
-- [ ] 2.3 Add `myst_heading_anchors = 3` to
+- [x] 2.3 Add `myst_heading_anchors = 3` to
   `template/documentation/conf.py.jinja`, matching this repository's
   root Sphinx config.
 

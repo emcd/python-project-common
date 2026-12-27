@@ -20,7 +20,7 @@ name = '{{ distribution_name }}'
 description = '{{ description }}'
 dynamic = [ 'version' ]
 license = 'Apache-2.0'
-readme = { 'file' = 'README.rst', 'content-type' = 'text/x-rst' }
+readme = { 'file' = 'README.md', 'content-type' = 'text/markdown' }
 requires-python = '>= {{ python_version_min }}'
 dependencies = [
   'typing-extensions',
@@ -273,7 +273,7 @@ use_parentheses = true
 [tool.maturin]
 compatibility = 'manylinux2014'
 features = [ 'pyo3/extension-module' ]
-include = [ '.gitignore', 'LICENSE.txt', 'README.rst', 'pyproject.toml' ]
+include = [ '.gitignore', 'LICENSE.txt', 'README.md', 'pyproject.toml' ]
 manifest-path = 'sources/{{ crate_name }}/Cargo.toml'
 module-name = '{{ package_name }}.{{ extension_name }}'
 python-packages = [ '{{ package_name }}' ]

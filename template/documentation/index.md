@@ -1,3 +1,4 @@
+<!--
 .. vim: set fileencoding=utf-8:
 .. -*- coding: utf-8 -*-
 .. +--------------------------------------------------------------------------+
@@ -15,27 +16,25 @@
    | limitations under the License.                                           |
    |                                                                          |
    +--------------------------------------------------------------------------+
+-->
 
+```{include} ../README.md
+```
 
-.. include:: ../README.rst
+## Table of Contents
 
+```{toctree}
+:maxdepth: 2
 
-Table of Contents
-===============================================================================
+examples/index
+api
+changelog
+contribution
+license
+```
 
-.. toctree::
-   :maxdepth: 2
+## Indices
 
-   examples/index
-   api
-   changelog
-   contribution
-   license
-
-
-Indices
-===============================================================================
-
-* :ref:`genindex`
-* :ref:`modindex`
-* :ref:`search`
+- {ref}`genindex`
+- {ref}`modindex`
+- {ref}`search`
