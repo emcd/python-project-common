@@ -154,4 +154,4 @@ For development guidance and standards, please see the [development guide](https
 * [{{ repo_name }}](https://github.com/{{ gh_owner }}/{{ repo_name }}/){% if 'pypi_name' in info %} ([{{ info.pypi_name }}](https://pypi.org/project/{{ info.pypi_name }}/) on PyPI){% endif %}{% if 'crate_name' in info %} ([{{ info.crate_name }}](https://crates.io/crates/{{ info.crate_name }}/) on crates.io){% endif %}
 
   {{ info.blurb }}
-{% endfor %}
+{%- endfor %}
