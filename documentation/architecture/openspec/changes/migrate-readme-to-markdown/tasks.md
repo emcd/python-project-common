@@ -28,13 +28,13 @@
 
 ## 3. Consumer Runbook
 
-- [ ] 3.1 Add a cutover section to
+- [x] 3.1 Add a cutover section to
   `documentation/applying-template-updates.md` covering the rename,
   conflict resolution (template file wins, hand pitch re-applied below
   the blurb line, links preserved), the sources-shaped package README
   variant (readme path/content-type and index include updates), and
   the heading-anchor breakage note.
-- [ ] 3.2 Add the glyph adoption procedure to the same section: copy
+- [x] 3.2 Add the glyph adoption procedure to the same section: copy
   the saved answers file beside the checkout, add `mascot_glyph`,
   drive the update with that copy via `--data-file` and
   `--skip-answered`, never editing the saved answers file; removal by

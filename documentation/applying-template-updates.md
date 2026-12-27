@@ -312,3 +312,61 @@ operating system with no CI cells fail the initializer loudly
 naming the OS. The separate `matrix-exclusions` output still
 excludes `{platform, python-version}` combinations at the tester
 job level and is unchanged.
+
+## README Markdown Cutover
+
+The template now renders `README.md` instead of `README.rst`. The
+update adds the Markdown file and removes the reStructuredText one,
+so expect a conflict wherever the hand-written pitch replaced the
+template placeholder. Resolve it in the new file's favor:
+
+1. Start from a checkpoint commit (see the Rollback section above);
+   the update
+   itself must run on a clean tree.
+2. Take the template-rendered `README.md` as the base. Re-apply the
+   hand-written pitch as a paragraph below the template-owned blurb
+   line, dropping any hand-authored mascot glyph (the blurb line
+   supplies it from the `mascot_glyph` answer — next section) and
+   keeping any links or scope text in that paragraph. Preserve
+   hand-written sections (for example Features) in place of the
+   template's `> TODO:` blockquotes.
+3. Delete `README.rst` once its content has moved.
+4. Packaging follows automatically for template-rendered projects
+   (the `project.readme` field names `README.md` as
+   `text/markdown`; Rust-extension renders name it in the
+   `[tool.maturin]` include list). Projects with a sources-shaped
+   package README hand-update the same two fields and confirm the
+   sdist bundles the Markdown file.
+5. The Sphinx index is now `index.md` including the README through
+   MyST. Sources-shaped projects convert their index the same way
+   (MyST `{include}` plus fenced `{toctree}`, with heading anchors
+   enabled). Heading anchors change with the format; links to
+   reStructuredText-generated anchors break — that is accepted.
+6. Verify the documentation and distribution builds are clean
+   before committing.
+
+Rollback follows the Rollback procedure above; pinning `_commit`
+alone is not a rollback (it leaves converted files and metadata in
+place).
+
+## README Mascot Glyph
+
+The `mascot_glyph` answer (default empty) prefixes the README
+blurb when set: the blurb line renders as `<glyph> **<description>**`
+while the pyproject `description` always stays plain text. The
+`description` answer is now optional (explicit empty default);
+omitting it renders no blurb line. Projects whose README blurb
+already carries a hand-edited glyph should converge at their next
+template sync instead of keeping the hand edit: copy the saved
+answers file to just outside the checkout (for example
+`../mascot-answers.yaml`), add `mascot_glyph` there, and drive the
+update with that copy (`copier update --answers-file
+.auxiliary/configuration/copier-answers.yaml --data-file
+../mascot-answers.yaml --skip-answered`; never edit the saved
+answers file itself). Resolve the blurb-line conflict by taking
+the template-rendered line and deleting the hand-added glyph,
+keeping any links or scope text in the paragraph below the pitch.
+During the Markdown cutover, set the glyph in the same answers
+copy so format and glyph converge in one update. To remove a
+glyph later, set the answer empty the same way (the bold pitch
+remains).
