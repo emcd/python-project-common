@@ -66,8 +66,10 @@ migrate format and glyph in one update.
 ### D1. Markdown conversion mapping
 
 `template/README.md.jinja` mirrors the current rendered structure:
-license header preserved as an HTML comment (every other template file
-carries it; dropping it was rejected for inconsistency), `# {{ distribution_name }}`
+no license header comment (an HTML-comment header survives the MyST
+`{include}` and is emitted verbatim into built pages, failing the
+task 5.4 clean-output gate; the Rust Markdown README likewise
+carries none), `# {{ distribution_name }}`
 title, linked-image badges `[![alt](img)](target)` grouped under the
 same `enable_publication` conditionals as today, `## Installation 📦`
 with `###` method subsections and fenced `sh` blocks, `## Contribution 🤝`,
