@@ -384,11 +384,16 @@ the saved
 answers file itself). Resolve the blurb-line conflict by taking
 the template-rendered line and deleting the hand-added glyph,
 keeping any links or scope text in the paragraph below the pitch.
-Keep the copy a full copy of the saved answers (not a partial
-file): it is the baseline data for the update, so when glyph
-adoption combines with the Markdown cutover or other migrations,
-the same copy carries every baseline answer plus the glyph, and
-`--defaults` only fills questions the copy does not answer.
+Start from a full copy of the saved answers (not a partial
+file) and add the glyph. `--defaults` only fills questions the
+copy does not answer; stale values in the copy are validated
+as-is and can fail the target template (for example a retired
+`python_version_min` below the target floor fails validation
+despite `--defaults`). When glyph adoption combines with a
+baseline migration, first overlay the target baseline's values
+into the copy — replace its `python_version_min` and
+`python_versions` with the baseline's, discarding the stale
+keys — or complete the baseline update on its own first.
 During the Markdown cutover, set the glyph in the same copy so
 format and glyph converge in one update. To remove a
 glyph later, set the answer empty the same way (the bold pitch

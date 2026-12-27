@@ -82,16 +82,15 @@ the configuration prompts:
 copier copy gh:emcd/python-project-common my-project
 ```
 
-Update an existing generated project to the latest template
-without overwriting local changes; conflicts are reported for
-manual resolution:
-
-```sh
-copier update --answers-file .auxiliary/configuration/copier-answers.yaml --defaults --skip-answered
-```
-
-See the [template application guide](https://github.com/emcd/python-project-common/blob/master/documentation/applying-template-updates.md)
-for update conflicts, rollback, and newer-answer migrations.
+Before updating an existing generated project, commit a
+checkpoint of your work, then follow the standard update in the
+[template application guide](https://github.com/emcd/python-project-common/blob/master/documentation/applying-template-updates.md#readme-markdown-cutover).
+The README format migration can discard hand-written sections
+without reporting conflicts, so compare the new README and
+documentation index against your checkpoint (for example with
+`git show HEAD:README.rst`) and restore anything missing before
+committing the update; the guide also covers rollback when an
+update must be undone.
 
 ## Contribution 🤝
 
