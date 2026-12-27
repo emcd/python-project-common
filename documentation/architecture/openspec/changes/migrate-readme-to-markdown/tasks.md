@@ -4,7 +4,8 @@
   help wording) directly after `description` in `copier.yaml`, and give
   `description` an explicit `default: ""`.
 - [x] 1.2 Create `template/README.md.jinja` per design D1/D2/D5:
-  HTML-comment license header, Markdown title and linked-image badges
+  Markdown title and linked-image badges (no license comment
+  header; dropped during implementation per amended D1)
   under the existing conditionals, the template-owned blurb line after
   the badges, blockquote TODOs (the second under a new `## Usage 💡` heading),
   fenced installation methods, and the
@@ -78,10 +79,15 @@
 - [x] 5.4 Build this repository's Sphinx documentation and a fresh
   generated project's documentation; confirm both index pages render
   their included Markdown README with zero warnings, the MyST
-  `{include}` stripping the HTML-comment license header cleanly (no
-  raw comment text in the HTML output), the generated build showing
+  `{include}` rendering the Markdown README with no
+  license-header text in the HTML output (headers dropped per
+  amended D1), the generated build showing
   the actual root `README.md` content with working heading anchors,
   and toctree plus Indices navigation retained in both builds.
+  Baseline exceptions recorded: 22 pre-existing `toc.not_included`
+  warnings for `documentation/common/` documents and one
+  pre-existing `ref.class` warning in `documentation/api.rst`;
+  zero new warnings.
 - [x] 5.5 Build sdist and wheel for a generated project and confirm
   its root `README.md` is bundled via `project.readme` with Markdown
   long-description metadata and the Rust-extension render's
