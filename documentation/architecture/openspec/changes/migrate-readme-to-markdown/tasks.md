@@ -89,9 +89,9 @@
   repository's distributions and confirm
   `sources/emcdproj/README.md` is the file bundled under its
   `project.readme` field.
-- [ ] 5.6 Run the existing template validation suite green.
+- [x] 5.6 Run the existing template validation suite green.
 
 ## 6. Changelog
 
-- [ ] 6.1 Add a Towncrier `enhance` fragment describing the Markdown
+- [x] 6.1 Add a Towncrier `enhance` fragment describing the Markdown
   README cutover and the new `mascot_glyph` answer.
