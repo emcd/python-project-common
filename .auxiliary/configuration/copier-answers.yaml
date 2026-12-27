@@ -1,8 +1,11 @@
 # Changes here will be overwritten by Copier
-_commit: v1.65.0
+_commit: v1.65.0-15-gac983f4
 _src_path: gh:emcd/python-project-common
 author_email: emcd@users.noreply.github.com
 author_name: Eric McDonald
+cpu_architectures:
+- x86_64
+- arm64
 description: Project management utilities.
 development_status: 3 - Alpha
 distribution_name: emcd-projects
@@ -16,7 +19,16 @@ gh_owner: emcd
 include_data_resources: true
 inject_exceptions: true
 inject_foundations: true
+mascot_glyph: 🐍
+operating_systems:
+- linux
+- macos
+- windows
 package_name: emcdproj
+platform_exclusions:
+- linux:arm64
+- macos:x86_64
+- windows:arm64
 project_name: python-project-common
 python_version_min: '3.12'
 python_versions:

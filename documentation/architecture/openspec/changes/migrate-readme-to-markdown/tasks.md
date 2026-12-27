@@ -42,25 +42,25 @@
 
 ## 4. Dogfood Migration in This Repository
 
-- [ ] 4.1 Run the template update with an outside-checkout answers
+- [x] 4.1 Run the template update with an outside-checkout answers
   copy carrying `mascot_glyph` set to the snake glyph, producing the
   root `README.md`; confirm the saved answers record the glyph through
   the update rather than by hand edit.
-- [ ] 4.2 Re-apply this repository's pitch paragraph below the
+- [x] 4.2 Re-apply this repository's pitch paragraph below the
   template blurb line in the root `README.md` with the hand-authored
   leading glyph dropped, preserve the hand-written Features section
   in place of the template's first TODO placeholder, and remove
   `README.rst`.
-- [ ] 4.3 Hand-convert `sources/emcdproj/README.rst` to
+- [x] 4.3 Hand-convert `sources/emcdproj/README.rst` to
   `sources/emcdproj/README.md` with content preserved, point
   `pyproject.toml`'s readme field at the Markdown file with
   `text/markdown`, and remove the `.rst` file.
-- [ ] 4.4 Replace `documentation/index.rst` with `index.md` including
+- [x] 4.4 Replace `documentation/index.rst` with `index.md` including
   `../sources/emcdproj/README.md` via MyST.
 
 ## 5. Validation
 
-- [ ] 5.1 Render the template with default and maximum configurations
+- [x] 5.1 Render the template with default and maximum configurations
   plus an `enable_rust_extension: true` render; confirm `README.md`
   structure, blurb line with glyph set and unset, exactly one blank
   line between the final primary badge and the blurb line in both
@@ -70,19 +70,19 @@
   render with the `description` key omitted entirely from the data
   file and confirm success with no blurb line (the required-to-
   optional regression check).
-- [ ] 5.2 Update a scratch consumer project from the pre-cutover
+- [x] 5.2 Update a scratch consumer project from the pre-cutover
   template tag across the change; confirm the conflict surface matches
   the runbook guidance and resolves to a clean Markdown README.
-- [ ] 5.3 Confirm `git diff --check` is clean on the rendered catalog
+- [x] 5.3 Confirm `git diff --check` is clean on the rendered catalog
   in all renders above (no trailing-whitespace separators).
-- [ ] 5.4 Build this repository's Sphinx documentation and a fresh
+- [x] 5.4 Build this repository's Sphinx documentation and a fresh
   generated project's documentation; confirm both index pages render
   their included Markdown README with zero warnings, the MyST
   `{include}` stripping the HTML-comment license header cleanly (no
   raw comment text in the HTML output), the generated build showing
   the actual root `README.md` content with working heading anchors,
   and toctree plus Indices navigation retained in both builds.
-- [ ] 5.5 Build sdist and wheel for a generated project and confirm
+- [x] 5.5 Build sdist and wheel for a generated project and confirm
   its root `README.md` is bundled via `project.readme` with Markdown
   long-description metadata and the Rust-extension render's
   `[tool.maturin]` include names `README.md`; separately build this
