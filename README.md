@@ -75,7 +75,23 @@ pip install emcd-projects
 
 ## Usage 💡
 
-> TODO: Provide usage examples and additional content.
+Generate a new project from this template with Copier and answer
+the configuration prompts:
+
+```sh
+copier copy gh:emcd/python-project-common my-project
+```
+
+Update an existing generated project to the latest template
+without overwriting local changes; conflicts are reported for
+manual resolution:
+
+```sh
+copier update --answers-file .auxiliary/configuration/copier-answers.yaml --defaults --skip-answered
+```
+
+See the [template application guide](https://github.com/emcd/python-project-common/blob/master/documentation/applying-template-updates.md)
+for update conflicts, rollback, and newer-answer migrations.
 
 ## Contribution 🤝
 
