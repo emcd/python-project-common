@@ -13,4 +13,4 @@
 ## 3. Contract Notes
 
 - [x] 3.1 Record the activation/rollback sequencing for requiring `final-gate` in branch protection as operator-owned alongside rollout (add only after a green run with existing protections retained; explicitly retire the requirement before reverting to a render without the aggregate); revise the existing runbook flag-on-only wording in place (approved wording: flag-off gains the aggregate, custom lane stays gated)
-- [ ] 3.2 Add the flag-off aggregate to the release-validation checklist for the dogfood release carrying this change
+- [x] 3.2 Add the flag-off aggregate to the release-validation checklist for the dogfood release carrying this change (moved to todos/handbook/49 on 2026-12-28; record-keeping, not implementation)
