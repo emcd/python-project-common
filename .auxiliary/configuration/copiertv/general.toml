@@ -12,7 +12,17 @@
 [answers]
 directory = "data/copier"
 
+# Rendering source is the repository root at exact HEAD
+# (``template-directory = "."`` plus ``vcs-ref``), so every render goes
+# through the real consumer path: root copier.yaml questions, defaults
+# and validators, ``_subdirectory``, and the sole base answers file at
+# ``.auxiliary/configuration/copier-answers.yaml``. (Rendering the
+# ``template`` subdirectory directly, the older fleet pattern, bypasses
+# the root copier.yaml entirely: defaults and validators never apply
+# and answers land at the default ``.copier-answers.yml``.)
+
 [options]
-template-directory = "template"
+template-directory = "."
+vcs-ref = "HEAD"
 preserve = false
 unsafe = false
