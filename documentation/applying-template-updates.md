@@ -208,6 +208,16 @@ stably-named `final-gate` aggregate over the template gates.
   hygiene against accidental overlaps, not as provenance either.
   Mismatched tags follow the existing inapplicability paths, independent
   of gate results.
+- **Trust premise (operator-owned).** Release runs are a single trust
+  domain: the selected release ref, gate code, actions, and other
+  executable inputs are trusted because the operator chose reviewed
+  refs (matching tags or deliberate manual dispatches), not because
+  triggers alone establish trust. Operator prerequisites: restrict
+  tag creation to trusted maintainers, and treat dispatch ref
+  selection as a privileged act. Untrusted pull-request contributions
+  cannot feed writer runs (tester runs are writer-free). If this
+  premise ever fails, enforced artifact binding becomes necessary
+  before enabling this configuration.
 - **Escape hatch and rollback.** Flip the flag back to false and update:
   custom jobs vanish from the render and behavior matches a project
   that never enabled the flag. Your `local--*.yaml` files remain on
@@ -264,6 +274,31 @@ point.
 - **Publication-disabled projects** render no fragment logic at all
   and their docs writes proceed exactly as before. Rollback is
   reverting the template adoption commit; there is no flag to flip.
+
+## Release Validation
+
+Execute on a scratch downstream adopting the template (never by
+pushing throwaway matching tags to a production repository), and
+confirm the eligible-writers shape on the actual dogfood release:
+
+- [ ] Fragmentless: push a version tag matching the scratch package
+  version with no `*.rst` fragments. Assert test, report, and package
+  complete subject to their existing prerequisites; `docsgen` is
+  skipped; `check-if-publish` is skipped through the needs cone;
+  `publish-pypi` and `publish-github` do not run and no attestations
+  are produced; the upstream check summary names the missing
+  fragments; the run completes without failure from the gate.
+- [ ] Fragment-carrying: push the same shape with one fragment.
+  Assert each writer runs exactly where its existing conditions
+  allow, at non-publishing destinations where possible.
+- [ ] Manual dispatch on the tag ref and on a branch ref both bypass
+  the fragment gate with behavior per existing rules.
+- [ ] Flag-off aggregate: with `enable_custom_ci` false, confirm the
+  tester `final-gate` fails when test or report fails, is cancelled,
+  or unexpectedly skips, and passes when both succeed.
+- [ ] Dogfood release of this change: a fragment is present, so the
+  signal reports present and eligible writers proceed per the
+  existing tag/index rules; record the run link in the release notes.
 
 ## Fixup Guard Hook
 
